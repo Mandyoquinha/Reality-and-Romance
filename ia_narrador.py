@@ -7,6 +7,7 @@ from google.genai import types
 
 from elenco import criar_participante, distribuir_locais_iniciais, gerar_elenco_fallback
 from motor_regras import COMODOS
+from decisores_casa import evento_bastidor_autonomo
 
 logger = logging.getLogger(__name__)
 
@@ -21,6 +22,7 @@ def _resumo_estado_para_prompt(estado: dict) -> str:
     no_mesmo_comodo = []
     fora_do_comodo = []
     nomes_vistos = set()
+    emparedados = {e.lower() for e in (t.get("emparedados") or [])}
 
     for x in estado["elenco"]:
         if not x.get("ativo", True):
@@ -33,9 +35,24 @@ def _resumo_estado_para_prompt(estado: dict) -> str:
         mems_ind = x.get("memorias_individuais") or []
         mems_str = " | ".join(mems_ind[-5:]) if mems_ind else "Ainda construindo histórico com a protagonista."
 
+        condicoes = []
+        if nome_x == t.get("lider"):
+            condicoes.append("LÍDER DA SEMANA (imune no Paredão, vive o conforto do VIP)")
+        if nome_x == t.get("anjo"):
+            condicoes.append("ANJO (escolheu um protegido imune)")
+        if x.get("imune"):
+            condicoes.append("IMUNE pela proteção do Anjo")
+        if nome_x.lower() in emparedados:
+            condicoes.append("EMPAREDADO(A) — sob pressão para ser eliminado(a)")
+        if x.get("grupo") == "Xepa":
+            condicoes.append("vive na Xepa (cama dura, comida simples, desgaste)")
+
         desc = (
             f"- {nome_x} ({x['idade']}a, {x['profissao']}): Aliança {x['alianca']}%, Romance {x['romance']}%, "
-            f"Reputação {x.get('reputacao', 0):+d} | Personalidade: {x['personalidade']} | "
+            f"Reputação {x.get('reputacao', 0):+d} | Grupo: {x.get('grupo', 'Xepa')} | "
+            f"Traços de jogo: {', '.join(x.get('tracos') or ['Indefinido'])} | "
+            f"Personalidade: {x['personalidade']} | "
+            f"Condições: {'; '.join(condicoes) if condicoes else 'sem cargos nem proteções'} | "
             f"Tipo ideal: {x.get('tipo_ideal', '')} | Memórias individuais: [{mems_str}]"
         )
         if x.get("local") == comodo_atual:
@@ -56,10 +73,22 @@ def _resumo_estado_para_prompt(estado: dict) -> str:
     for item in estado.get("historico_cena", [])[-6:]:
         ultimas_cenas.append(f"[{item.get('tipo', 'cena')}] {item.get('texto', '')[:220]}")
 
+    texto_paredao = ""
+    if emparedados:
+        nomes_emp = ", ".join(
+            e for e in (t.get("emparedados") or [])
+        )
+        voto_jog = t.get("voto_jogadora")
+        texto_paredao = (
+            f"\nParedão da semana: {nomes_emp}"
+            + (f" | A protagonista votou em: {voto_jog}" if voto_jog else " | A protagonista ainda não votou")
+            + (f" | A protagonista está NO PAREDÃO" if p["nome"].lower() in emparedados else "")
+        )
+
     memorias_gerais = estado["memoria_eventos"][-12:]
     return (
         f"Temporada: Semana {t['semana']}, Dia {t['dia']} | Etapa: {t['etapa_atual']} | Cenário Atual: {comodo_atual}\n"
-        f"Líder: {t.get('lider') or 'Nenhum'} | Anjo: {t.get('anjo') or 'Nenhum'}\n"
+        f"Líder: {t.get('lider') or 'Nenhum'} | Anjo: {t.get('anjo') or 'Nenhum'}{texto_paredao}\n"
         f"Protagonista: {p['nome']} ({p['idade']}a, {p['profissao']}, de {p['cidade']})\n"
         f"Estilo de Jogo: {p['estilo_jogo']} | Segredo oculto: {p.get('segredo', '')} | Grupo: {p['grupo']}\n"
         f"Atributos: {json.dumps(p['ficha'], ensure_ascii=False)}\n"
@@ -475,7 +504,18 @@ def gerar_turno_narrativo(
         "e NUNCA coloque o mesmo personagem em dois lugares ao mesmo tempo.\n"
         "3. Considere as 'Marcas deixadas na Protagonista' nas reações dos personagens.\n"
         "4. Se uma interação marcar profundamente a protagonista (positiva ou negativamente), preencha 'nova_marca'.\n"
-        f"5. Você pode movimentar 0 a 2 participantes para outros cenários válidos ({comodos_str}) em 'movimentos_elenco'."
+        f"5. Você pode movimentar 0 a 2 participantes para outros cenários válidos ({comodos_str}) em 'movimentos_elenco'.\n"
+        "REGRAS DE PERSONALIDADE E JOGO (estilo BBB):\n"
+        "6. Cada participante age SEGUNDO os 'Traços de jogo' e a 'Personalidade' informados: um Estrategista "
+        "calcula e esconde intenções; um Competitivo quer vencer qualquer prova; um Leal defende os seus e pune "
+        "traição; um Sedutor flerta e usa o charme; um Dramático eleva o tom e cria cena; um Ciumento desconfia "
+        "e provoca; um Fofoqueiro espalha bastidores; um Reservado observa antes de falar; um Arrogante se acha "
+        "o dono da casa. NUNCA faça um personagem agir contra esses traços sem um motivo forte dentro da cena.\n"
+        "7. Respeite as condições de jogo: LÍDER é imune no Paredão e vive o conforto do VIP; ANJO guarda um "
+        "protegido; EMPAREDADOS vivem sob pressão de eliminação; quem está na XEPa sofre desgaste (cama dura, "
+        "comida simples) e reclama; quem está no VIP tem vantagem e pode soberba.\n"
+        "8. Se participantes formarem ou romperem laços entre SILES (não com a protagonista), registre em "
+        "'relacoes_npc' com delta entre -30 e +30 (negativo = rivalidade/traição, positivo = aproximação)."
     )
 
     prompt_usuario = (
@@ -510,6 +550,18 @@ def gerar_turno_narrativo(
                         "novo_local": types.Schema(type=types.Type.STRING),
                     },
                     required=["nome", "novo_local"],
+                ),
+            ),
+            "relacoes_npc": types.Schema(
+                type=types.Type.ARRAY,
+                items=types.Schema(
+                    type=types.Type.OBJECT,
+                    properties={
+                        "de": types.Schema(type=types.Type.STRING),
+                        "para": types.Schema(type=types.Type.STRING),
+                        "delta": types.Schema(type=types.Type.INTEGER),
+                    },
+                    required=["de", "para", "delta"],
                 ),
             ),
             "nova_marca": types.Schema(
@@ -563,13 +615,14 @@ def gerar_turno_narrativo(
 
 
 def gerar_evento_autonomo_casa(estado: dict, api_key: str | None = None) -> dict:
-    """Turno autonomo onde os participantes agem entre si mantendo coerencia e memorias."""
+    """Turno autonomo onde os participantes agem entre si conforme personalidade e traços de jogo."""
     ativos = [x for x in estado["elenco"] if x.get("ativo", True)]
     if len(ativos) < 2:
         return {
             "narracao": "A casa está silenciosa, com poucos participantes restantes observando os próximos passos.",
             "movimentos_elenco": [],
             "ajustes_elenco": [],
+            "relacoes_npc": [],
             "nova_marca": None,
             "resumo_memoria": "Momento silencioso na casa.",
         }
@@ -578,11 +631,24 @@ def gerar_evento_autonomo_casa(estado: dict, api_key: str | None = None) -> dict
     if chave:
         try:
             cliente = genai.Client(api_key=chave)
+            instrucao = (
+                "Você é um roteirista de reality show brasileiro (estilo BBB) escrevendo cenas de bastidor "
+                "entre participantes, em português brasileiro, com diálogos reais entre aspas.\n"
+                "REGRAS DE PERSONALIDADE: cada participante age SEGUNDO os 'Traços de jogo' e a 'Personalidade' "
+                "informados — Estrategista calcula e esconde intenções; Competitivo quer vencer; Leal defende os "
+                "seus e pune traição; Sedutor flerta; Dramático eleva o tom; Ciumento desconfia; Fofoqueiro "
+                "espalha bastidores; Reservado observa; Arrogante se acha o dono da casa. Escolha o tipo de "
+                "acontecimento que MAIS COMBINA com os traços de quem está na cena (fofoca, flerte, treta, "
+                "aliança, traição, jogo).\n"
+                "REGRAS DE JOGO: respeite Líder (imune, VIP), Anjo (protegido), Emparedados (sob pressão), "
+                "VIP (conforto) e Xepa (desgaste). Respeite as memórias individuais e nunca coloque o mesmo "
+                "personagem em dois lugares. Se laços entre participantes mudarem (não com a protagonista), "
+                "registre em 'relacoes_npc' com delta entre -30 e +30."
+            )
             prompt = (
                 "Gere um acontecimento autônomo de bastidor entre os outros participantes da casa enquanto "
-                "a protagonista observa ou circula pelo programa. Mostre dois ou três participantes conversando, "
-                "flertando, formando aliança ou comentando sobre a protagonista com diálogos reais entre aspas. "
-                "Respeite as memórias individuais e evite repetir o mesmo personagem em locais diferentes.\n\n"
+                "a protagonista observa ou circula pelo programa. Mostre dois ou três participantes agindo "
+                "conforme a personalidade de cada um, com diálogos reais.\n\n"
                 + _resumo_estado_para_prompt(estado)
             )
             schema = types.Schema(
@@ -612,6 +678,18 @@ def gerar_evento_autonomo_casa(estado: dict, api_key: str | None = None) -> dict
                             required=["nome", "delta_alianca", "delta_romance"],
                         ),
                     ),
+                    "relacoes_npc": types.Schema(
+                        type=types.Type.ARRAY,
+                        items=types.Schema(
+                            type=types.Type.OBJECT,
+                            properties={
+                                "de": types.Schema(type=types.Type.STRING),
+                                "para": types.Schema(type=types.Type.STRING),
+                                "delta": types.Schema(type=types.Type.INTEGER),
+                            },
+                            required=["de", "para", "delta"],
+                        ),
+                    ),
                     "nova_marca": types.Schema(
                         type=types.Type.OBJECT,
                         nullable=True,
@@ -625,12 +703,13 @@ def gerar_evento_autonomo_casa(estado: dict, api_key: str | None = None) -> dict
                     ),
                     "resumo_memoria": types.Schema(type=types.Type.STRING),
                 },
-                required=["narracao", "movimentos_elenco", "ajustes_elenco", "resumo_memoria"],
+                required=["narracao", "movimentos_elenco", "ajustes_elenco", "relacoes_npc", "resumo_memoria"],
             )
             resp = cliente.models.generate_content(
                 model=MODELO_PADRAO,
                 contents=prompt,
                 config=types.GenerateContentConfig(
+                    system_instruction=instrucao,
                     response_mime_type="application/json",
                     response_schema=schema,
                     temperature=0.95,
@@ -640,43 +719,4 @@ def gerar_evento_autonomo_casa(estado: dict, api_key: str | None = None) -> dict
         except Exception:
             pass
 
-    a, b = random.sample(ativos, 2)
-    local_encontro = a.get("local", "Cozinha")
-    b["local"] = local_encontro
-    p_nome = estado["personagem"]["nome"]
-
-    cenas = [
-        (
-            f"Longe dos ouvidos de {p_nome}, {a['nome']} e {b['nome']} baixam o tom de voz "
-            f"enquanto mexem em copos sobre a bancada.\n\n"
-            f'— "Você reparou no jeito como {p_nome} vem se posicionando? Não entrou aqui só para fazer figuração" — '
-            f"murmura {a['nome']}, lançando um olhar rápido para a entrada.\n\n"
-            f'— "Percebi, sim... e sinceramente, ainda não decidi se quero ter {p_nome} do meu lado ou bem longe '
-            f'do meu alvo" — responde {b['nome']}, com um sorriso meio indecifrável antes de mudar de assunto.',
-            {"nome": b["nome"], "delta_alianca": 2, "delta_romance": 0},
-            {
-                "autor": a["nome"],
-                "tipo": "positiva",
-                "titulo": "No radar da casa",
-                "detalhe": f"{a['nome']} comentou que {p_nome} tem presença forte no jogo.",
-            },
-        ),
-        (
-            f"O clima esquenta entre {a['nome']} e {b['nome']}, que trocam provocações "
-            f"cheias de subtexto e risadas curtas.\n\n"
-            f'— "Cuidado para não se distrair demais antes da próxima votação" — provoca {b["nome"]}, encostando '
-            f"de leve no braço de {a['nome']}.\n\n"
-            f'— "Eu nunca me distraio... mas confesso que a presença de {p_nome} bagunçou minhas certezas" — '
-            f"admite {a['nome']}, olhando na direção do corredor.",
-            {"nome": a["nome"], "delta_alianca": 0, "delta_romance": 3},
-            None,
-        ),
-    ]
-    texto, ajuste, marca = random.choice(cenas)
-    return {
-        "narracao": texto,
-        "movimentos_elenco": [{"nome": b["nome"], "novo_local": local_encontro}],
-        "ajustes_elenco": [ajuste],
-        "nova_marca": marca,
-        "resumo_memoria": f"Bastidor: {a['nome']} e {b['nome']} conversaram sobre o jogo e {p_nome}.",
-    }
+    return evento_bastidor_autonomo(estado)

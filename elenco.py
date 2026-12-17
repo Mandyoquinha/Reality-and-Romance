@@ -1,5 +1,6 @@
 import random
 from motor_regras import COMODOS
+from decisores_casa import extrair_tracos
 
 
 POOL_PERSONAGENS_BASE = [
@@ -117,12 +118,14 @@ def criar_participante(
 ) -> dict:
     """Cria um participante com localização única e relacionamentos zerados (0%)."""
     comodo_valido = local if local in COMODOS else "Sala de Estar"
+    personal = personalidade.strip()
     return {
         "id": id_participante or f"p_{random.randint(1000, 9999)}",
         "nome": nome.strip(),
         "idade": int(idade),
         "profissao": profissao.strip(),
-        "personalidade": personalidade.strip(),
+        "personalidade": personal,
+        "tracos": extrair_tracos(personal),
         "segredo": segredo.strip(),
         "tipo_ideal": tipo_ideal.strip(),
         "alianca": max(0, min(100, int(alianca))),
@@ -130,6 +133,8 @@ def criar_participante(
         "grupo": grupo if grupo in ("VIP", "Xepa") else "Xepa",
         "local": comodo_valido,
         "ativo": True,
+        "imune": False,
+        "relacoes": {},
     }
 
 
@@ -179,13 +184,18 @@ def movimentar_elenco_autonomo(elenco: list[dict], etapa_atual: str = "") -> lis
         return ["Toda a casa se reuniu na área da Festa."]
 
     comodos_livres = [c for c in COMODOS if c not in ("Confessionário", "Festa")]
+    preferencia_grupo = {"VIP": "Quarto VIP", "Xepa": "Quarto Xepa"}
     movimentos = []
     qtd_mover = min(len(ativos), random.randint(1, 3))
     selecionados = random.sample(ativos, k=qtd_mover)
     for p in selecionados:
         opcoes = [c for c in comodos_livres if c != p.get("local")]
         if opcoes:
-            novo_local = random.choice(opcoes)
+            preferido = preferencia_grupo.get(p.get("grupo", "Xepa"))
+            if preferido in opcoes and random.random() < 0.4:
+                novo_local = preferido
+            else:
+                novo_local = random.choice(opcoes)
             p["local"] = novo_local
             movimentos.append(f"{p['nome']} foi para {novo_local}.")
     return movimentos

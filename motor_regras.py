@@ -137,6 +137,7 @@ def criar_novo_estado(personagem_dados: dict, elenco: list[dict], save_id: str |
             "lider": None,
             "anjo": None,
             "emparedados": [],
+            "voto_jogadora": None,
             "eliminados": [],
         },
         "personagem": {

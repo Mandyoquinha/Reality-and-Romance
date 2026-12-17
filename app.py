@@ -19,6 +19,16 @@ from ia_narrador import (
     gerar_tweets_publico,
     gerar_turno_narrativo,
 )
+from decisores_casa import (
+    ajustar_relacao_npc,
+    anjo_protege,
+    escolher_vencedor,
+    extrair_tracos,
+    formar_paredao,
+    peso_prova,
+    peso_prova_jogadora,
+    voto_da_casa,
+)
 from motor_regras import (
     ATRIBUTOS_PADRAO,
     COMODOS,
@@ -178,6 +188,12 @@ def _garantir_reputacao_elenco(estado: dict) -> None:
             p["memorias_individuais"] = []
         if "reputacao" not in p:
             p["reputacao"] = 0
+        if not p.get("tracos"):
+            p["tracos"] = extrair_tracos(p.get("personalidade", ""))
+        if "relacoes" not in p or not isinstance(p.get("relacoes"), dict):
+            p["relacoes"] = {}
+        if "imune" not in p:
+            p["imune"] = False
         val = max(-100, min(100, int(p.get("reputacao", 0))))
         p["reputacao"] = val
         if val >= 50:
@@ -190,6 +206,15 @@ def _garantir_reputacao_elenco(estado: dict) -> None:
             p["reputacao_rotulo"] = "Visado(a) / Polêmico(a)"
         else:
             p["reputacao_rotulo"] = "Queimado(a) no Jogo"
+
+    t = estado.setdefault("temporada", {})
+    t.setdefault("emparedados", [])
+    t.setdefault("voto_jogadora", None)
+    t.setdefault("lider", None)
+    t.setdefault("anjo", None)
+    per = estado.setdefault("personagem", {})
+    per.setdefault("grupo", "Xepa")
+    per.setdefault("imune", False)
 
 
 def _sincronizar_presenca_cena(estado: dict, alvo_nome: str | None = None) -> list[str]:
@@ -350,6 +375,7 @@ def api_editar_participante():
         alvo["profissao"] = (dados["profissao"] or "").strip()
     if "personalidade" in dados:
         alvo["personalidade"] = (dados["personalidade"] or "").strip()
+        alvo["tracos"] = extrair_tracos(alvo["personalidade"])
     if "segredo" in dados:
         alvo["segredo"] = (dados["segredo"] or "").strip()
     if "tipo_ideal" in dados:
@@ -515,6 +541,14 @@ def api_acao():
                     if part["nome"].lower() == nome_m.lower() and part.get("ativo", True):
                         part["local"] = novo_local
 
+    for rel in resultado_ia.get("relacoes_npc", []) or []:
+        ajustar_relacao_npc(
+            estado["elenco"],
+            rel.get("de", ""),
+            rel.get("para", ""),
+            int(rel.get("delta", 0) or 0),
+        )
+
     marca = resultado_ia.get("nova_marca")
     if isinstance(marca, dict) and marca.get("autor") and marca.get("titulo"):
         registrar_marca(
@@ -584,6 +618,14 @@ def api_turno_autonomo():
                 if part["nome"].lower() == nome_m and part.get("ativo", True):
                     part["local"] = novo_local
 
+    for rel in evento.get("relacoes_npc", []) or []:
+        ajustar_relacao_npc(
+            estado["elenco"],
+            rel.get("de", ""),
+            rel.get("para", ""),
+            int(rel.get("delta", 0) or 0),
+        )
+
     for ajuste in evento.get("ajustes_elenco", []):
         d_ali = int(ajuste.get("delta_alianca", 0))
         d_rom = int(ajuste.get("delta_romance", 0))
@@ -625,6 +667,38 @@ def api_turno_autonomo():
     )
 
     _garantir_reputacao_elenco(estado)
+    _guardar_save_isolado(pid, estado, estado["save_id"])
+    return jsonify({"ok": True, "pacote": _pacote_estado(pid)})
+
+
+@app.route("/api/votar-eliminacao", methods=["POST"])
+def api_votar_eliminacao():
+    pid = _obter_player_id()
+    estado = SESSOES_JOGADORES.get(pid)
+    if estado is None:
+        return jsonify({"ok": False, "erro": "Nenhuma temporada ativa."}), 400
+
+    dados = request.get_json(force=True) or {}
+    alvo = (dados.get("alvo") or "").strip()
+    t = estado["temporada"]
+    emparedados = list(t.get("emparedados") or [])
+
+    if not emparedados:
+        return jsonify({"ok": False, "erro": "Não há Paredão ativo para votar."}), 400
+    if any(e.strip().lower() == estado["personagem"]["nome"].strip().lower() for e in emparedados):
+        return jsonify({"ok": False, "erro": "Você está no Paredão e não vota."}), 400
+    if not any(e.strip().lower() == alvo.lower() for e in emparedados):
+        return jsonify({"ok": False, "erro": "Escolha alguém que está no Paredão."}), 400
+
+    t["voto_jogadora"] = alvo
+    estado["memoria_eventos"].append(f"{estado['personagem']['nome']} votou para eliminar {alvo} no Paredão.")
+    estado["historico_cena"].append(
+        {
+            "tipo": "sistema",
+            "texto": f"🗳 Seu voto no Paredão: {alvo}. A casa decide na Eliminação...",
+            "detalhe": None,
+        }
+    )
     _guardar_save_isolado(pid, estado, estado["save_id"])
     return jsonify({"ok": True, "pacote": _pacote_estado(pid)})
 
@@ -697,29 +771,124 @@ def api_avancar_etapa():
     t = estado["temporada"]
     ativos = listar_ativos(estado["elenco"])
     etapa_encerrada = t["etapa_atual"]
+    nome_jogadora = estado["personagem"]["nome"]
     mensagem_dinamica = ""
 
     if etapa_encerrada == "Prova do Líder & VIP/Xepa" and ativos:
-        lider = random.choice(ativos)
-        t["lider"] = lider["nome"]
-        lider["reputacao"] = max(-100, min(100, int(lider.get("reputacao", 0)) + 8))
-        _registrar_memoria_participante(estado, lider["nome"], "Venceu a Prova do Líder.")
-        if lider["nome"] == estado["personagem"]["nome"]:
+        pesos = {p["nome"]: peso_prova(p) for p in ativos}
+        pesos[nome_jogadora] = peso_prova_jogadora(
+            estado["personagem"]["ficha"], estado["personagem"].get("grupo", "Xepa")
+        )
+        vencedor = escolher_vencedor(pesos)
+        t["lider"] = vencedor
+        if vencedor.strip().lower() == nome_jogadora.strip().lower():
+            estado["personagem"]["grupo"] = "VIP"
             estado["personagem"]["pontos_evolucao"] += 1
-        mensagem_dinamica = f"Novo Líder da Semana: {lider['nome']}!"
+            ajustar_termometro(estado, delta=3, motivo="Você venceu a Prova do Líder e garantiu o Quarto VIP.")
+            mensagem_dinamica = "👑 Você venceu a Prova do Líder! Quarto VIP garantido e imunidade no Paredão (+1 Ponto de Evolução)."
+        else:
+            for p in estado["elenco"]:
+                if p["nome"] == vencedor:
+                    p["reputacao"] = max(-100, min(100, int(p.get("reputacao", 0)) + 8))
+                    _registrar_memoria_participante(
+                        estado, vencedor, f"Venceu a Prova do Líder e garantiu o Quarto VIP (Semana {t['semana']})."
+                    )
+            mensagem_dinamica = f"👑 {vencedor} venceu a Prova do Líder e garantiu o Quarto VIP — imunidade no Paredão!"
+        for p in estado["elenco"]:
+            if p.get("ativo", True):
+                p["grupo"] = "VIP" if p["nome"] == vencedor else "Xepa"
     elif etapa_encerrada == "Convivência & Prova do Anjo" and ativos:
-        anjo = random.choice(ativos)
-        t["anjo"] = anjo["nome"]
-        anjo["reputacao"] = max(-100, min(100, int(anjo.get("reputacao", 0)) + 5))
-        _registrar_memoria_participante(estado, anjo["nome"], "Venceu a Prova do Anjo.")
-        mensagem_dinamica = f"Anjo da Semana definido: {anjo['nome']}."
-    elif etapa_encerrada == "Jogo da Discórdia & Eliminação" and len(ativos) > 2:
-        candidatos = [x for x in ativos if x["nome"] != t.get("lider")] or ativos
-        eliminado = random.choice(candidatos)
-        eliminado["ativo"] = False
-        t["eliminados"].append(eliminado["nome"])
-        ajustar_termometro(estado, delta=2, motivo="Sobreviveu a mais uma rodada.")
-        mensagem_dinamica = f"Noite de Eliminação: {eliminado['nome']} deixa a casa!"
+        pesos_anjo = {p["nome"]: peso_prova(p) for p in ativos if p["nome"] != t.get("lider")}
+        if pesos_anjo:
+            anjo = escolher_vencedor(pesos_anjo)
+            t["anjo"] = anjo
+            for p in estado["elenco"]:
+                if p["nome"] == anjo:
+                    p["grupo"] = "VIP"
+                    p["reputacao"] = max(-100, min(100, int(p.get("reputacao", 0)) + 5))
+                    _registrar_memoria_participante(
+                        estado, anjo, f"Venceu a Prova do Anjo e virou o(a) Anjo(a) da Semana {t['semana']}."
+                    )
+            protegido = anjo_protege(estado)
+            if protegido and protegido.strip().lower() == nome_jogadora.strip().lower():
+                estado["personagem"]["imune"] = True
+                ajustar_termometro(estado, delta=2, motivo="O Anjo da semana te escolheu como protegido(a).")
+                mensagem_dinamica = f"😇 {anjo} venceu a Prova do Anjo — e escolheu VOCÊ como protegido(a)! Imunidade no Paredão."
+            elif protegido:
+                for p in estado["elenco"]:
+                    if p["nome"] == protegido:
+                        p["imune"] = True
+                        _registrar_memoria_participante(
+                            estado, anjo, f"Protegeu {protegido} com a imunidade do Anjo (Semana {t['semana']})."
+                        )
+                mensagem_dinamica = f"😇 {anjo} venceu a Prova do Anjo e protegeu {protegido} com imunidade no Paredão."
+            else:
+                mensagem_dinamica = f"😇 {anjo} venceu a Prova do Anjo, mas guardou segredo sobre o protegido..."
+        else:
+            mensagem_dinamica = "Pouca gente na casa — a Prova do Anjo foi suspensa."
+    elif etapa_encerrada == "Confessionário & Paredão":
+        emparedados = formar_paredao(estado)
+        t["emparedados"] = emparedados
+        t["voto_jogadora"] = None
+        if emparedados:
+            jog_no_paredao = any(e.strip().lower() == nome_jogadora.strip().lower() for e in emparedados)
+            mensagem_dinamica = f"🔥 Paredão da Semana {t['semana']}: {', '.join(emparedados)}." + (
+                " Você está no Paredão — a casa decide se você continua!" if jog_no_paredao else ""
+            )
+            for e in emparedados:
+                _registrar_memoria_participante(
+                    estado, e, f"Enfrentou o Paredão da Semana {t['semana']} sob pressão máxima."
+                )
+    elif etapa_encerrada == "Jogo da Discórdia & Eliminação":
+        resultado = voto_da_casa(estado)
+        eliminado = resultado["eliminado"]
+        if eliminado and len(ativos) > 2:
+            for p in estado["elenco"]:
+                if p["nome"] == eliminado:
+                    p["ativo"] = False
+                    p["imune"] = False
+            t["eliminados"].append(eliminado)
+            votos_txt = ", ".join(f"{e} ({resultado['votos'].get(e, 0)})" for e in (t.get("emparedados") or []))
+            if resultado["jogadora_no_paredao"]:
+                ajustar_termometro(estado, delta=4, motivo="Sobreviveu ao Paredão sob pressão máxima da casa.")
+                mensagem_dinamica = f"🗳 Votação — {votos_txt}. {eliminado} deixou a casa, e você sobreviveu ao Paredão! (+4 no termômetro)"
+            else:
+                ajustar_termometro(estado, delta=2, motivo="Sobreviveu a mais uma rodada.")
+                mensagem_dinamica = f"🗳 Votação — {votos_txt}. {eliminado} deixa a casa!"
+            _registrar_memoria_participante(
+                estado,
+                eliminado,
+                f"Eliminado(a) no Paredão da Semana {t['semana']} com {resultado['votos'].get(eliminado, 0)} voto(s).",
+            )
+            estado["memoria_eventos"].append(
+                f"Paredão da Semana {t['semana']} — " + "; ".join(resultado["detalhe"][-6:]) + f" | Eliminado(a): {eliminado}."
+            )
+        else:
+            mensagem_dinamica = "A noite foi de Discórdia, mas sem eliminação desta vez."
+        t["emparedados"] = []
+        t["voto_jogadora"] = None
+        for p in estado["elenco"]:
+            p["imune"] = False
+        estado["personagem"]["imune"] = False
+
+    if t.get("lider") and etapa_encerrada not in ("Prova do Líder & VIP/Xepa",):
+        vips = []
+        xepas = []
+        for p in ativos:
+            if p.get("grupo") == "VIP":
+                p["reputacao"] = max(-100, min(100, int(p.get("reputacao", 0)) + random.randint(1, 2)))
+                vips.append(p["nome"])
+            else:
+                p["reputacao"] = max(-100, min(100, int(p.get("reputacao", 0)) - random.randint(1, 2)))
+                xepas.append(p["nome"])
+                if random.random() < 0.2:
+                    _registrar_memoria_participante(
+                        estado, p["nome"], f"Desgaste da Xepa na Semana {t['semana']}: cama dura e comida simples cobrando preço."
+                    )
+        if estado["personagem"].get("grupo") == "VIP":
+            ajustar_termometro(estado, delta=1, motivo="O conforto do VIP caiu bem com o público.")
+        else:
+            ajustar_termometro(estado, delta=-1, motivo="A rotina pesada da Xepa mexeu com a imagem da protagonista.")
 
     t["indice_etapa"] += 1
     t["dia"] += 1
@@ -728,6 +897,13 @@ def api_avancar_etapa():
         t["semana"] += 1
         t["lider"] = None
         t["anjo"] = None
+        t["emparedados"] = []
+        t["voto_jogadora"] = None
+        for p in estado["elenco"]:
+            p["grupo"] = "Xepa"
+            p["imune"] = False
+        estado["personagem"]["grupo"] = "Xepa"
+        estado["personagem"]["imune"] = False
         estado["personagem"]["pontos_evolucao"] += 1
         mensagem_dinamica += " Nova semana iniciada (+1 Ponto de Evolução disponível na sua ficha)!"
 

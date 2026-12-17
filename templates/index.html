@@ -625,6 +625,17 @@
     .sugestoes { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 10px; }
     .sugestoes .chip { cursor: pointer; }
 
+    .painel-voto {
+      background: rgba(248, 113, 113, 0.08);
+      border: 1px solid rgba(248, 113, 113, 0.35);
+      border-radius: 16px;
+      padding: 12px 14px;
+      margin-bottom: 10px;
+      animation: msgPop 0.4s cubic-bezier(0.22, 1.28, 0.36, 1) both;
+    }
+    .painel-voto strong { font-size: 0.86rem; color: #fca5a5; display: block; margin-bottom: 8px; }
+    .painel-voto .chips-voto { display: flex; gap: 8px; flex-wrap: wrap; }
+
     .linha-input { display: flex; gap: 10px; align-items: flex-end; }
     .caixa-escrita {
       flex: 1;
@@ -986,6 +997,7 @@
 
     <div class="composer" id="composer-caixa">
       <div class="composer-inner">
+        <div id="area-voto"></div>
         <div id="sugestoes-rapidas" class="sugestoes"></div>
 
         <div class="contexto-linha">
@@ -1512,6 +1524,20 @@
     // ===== Detalhe do participante (expansão inline) =====
     function htmlDetalheParticipante(part) {
       const rep = part.reputacao || 0;
+      const tracos = (part.tracos || [])
+        .map((tr) => `<span class="badge-status" style="margin-right:4px;">${esc(tr)}</span>`)
+        .join("");
+      const rels = Object.entries(part.relacoes || {})
+        .sort((a, b) => Math.abs(b[1]) - Math.abs(a[1]))
+        .slice(0, 4);
+      const relsHtml = rels.length
+        ? rels
+            .map(
+              ([n, v]) =>
+                `<div class="muted" style="font-size:0.8rem; margin-bottom:3px;">• ${esc(n)}: <span style="color:${v >= 0 ? "var(--ok)" : "var(--danger)"}; font-weight:600;">${v > 0 ? "+" : ""}${esc(v)}</span></div>`
+            )
+            .join("")
+        : `<div class="muted" style="font-size:0.8rem;">Ainda sem relações marcantes na casa.</div>`;
       const mems = part.memorias_individuais || [];
       const memsHtml = mems.length > 0
         ? mems.slice(-5).map((m) => `<div class="muted" style="margin-bottom:3px;">• ${esc(m)}</div>`).join("")
@@ -1520,6 +1546,11 @@
       return `
         <div style="font-size:0.86rem; margin-bottom:10px;">
           <strong>Reputação:</strong> ${rep > 0 ? "+" : ""}${esc(rep)} (${esc(part.reputacao_rotulo) || "Neutro(a)"})
+        </div>
+        ${tracos ? `<div style="margin-bottom:10px;">${tracos}</div>` : ""}
+        <div style="margin-bottom:12px;">
+          <strong style="font-size:0.84rem;">Relações na casa</strong>
+          <div style="margin-top:4px;">${relsHtml}</div>
         </div>
 
         <div class="campo">
@@ -1600,8 +1631,9 @@
       document.getElementById("j-nome").textContent = p.nome;
       document.getElementById("j-ciclo").textContent =
         `Semana ${t.semana}, Dia ${t.dia} — ${t.etapa_atual}` +
-        (t.lider ? ` • Líder: ${t.lider}` : "") +
-        (t.anjo ? ` • Anjo: ${t.anjo}` : "");
+        (t.lider ? ` • 👑 Líder: ${t.lider}` : "") +
+        (t.anjo ? ` • 😇 Anjo: ${t.anjo}` : "") +
+        ((t.emparedados || []).length ? ` • 🔥 Paredão: ${t.emparedados.join(", ")}` : "");
 
       const term = p.termometro_publico;
       const pct = ((term + 100) / 200) * 100;
@@ -1664,6 +1696,40 @@
           .join("");
       }
 
+      // Painel de voto do Paredão
+      const areaVoto = document.getElementById("area-voto");
+      areaVoto.innerHTML = "";
+      const emparedados = t.emparedados || [];
+      if (emparedados.length && t.etapa_atual === "Jogo da Discórdia & Eliminação") {
+        const noParedao = emparedados.some((e) => e.toLowerCase() === p.nome.toLowerCase());
+        const painel = document.createElement("div");
+        painel.className = "painel-voto";
+        if (noParedao) {
+          painel.innerHTML = `
+            <strong>🔥 Você está no Paredão!</strong>
+            <span class="muted" style="font-size:0.82rem;">Indicados: ${emparedados.map(esc).join(", ")} — a casa vota na Eliminação. Use suas ações para se defender e conquistar o público.</span>
+          `;
+        } else if (t.voto_jogadora) {
+          painel.innerHTML = `
+            <strong>🗳 Você votou em ${esc(t.voto_jogadora)}</strong>
+            <span class="muted" style="font-size:0.82rem;">Avance a etapa para a Eliminação — a casa vota junto com você.</span>
+          `;
+        } else {
+          painel.innerHTML = `<strong>🗳 Paredão — vote em quem deve sair da casa:</strong>`;
+          const linha = document.createElement("div");
+          linha.className = "chips-voto";
+          emparedados.forEach((e) => {
+            const b = document.createElement("button");
+            b.className = "chip";
+            b.textContent = e;
+            b.onclick = () => votarParedao(e);
+            linha.appendChild(b);
+          });
+          painel.appendChild(linha);
+        }
+        areaVoto.appendChild(painel);
+      }
+
       // Selects do composer
       const selComodo = document.getElementById("select-comodo");
       selComodo.innerHTML = "";
@@ -1706,6 +1772,17 @@
         }
 
         const rep = part.reputacao || 0;
+        const papel = [];
+        if (t.lider && part.nome === t.lider) papel.push("👑 Líder");
+        if (t.anjo && part.nome === t.anjo) papel.push("😇 Anjo");
+        if (part.imune) papel.push("🛡 Imune");
+        if (emparedados.some((e) => e.toLowerCase() === part.nome.toLowerCase())) papel.push("🔥 Paredão");
+        const tracosChips = (part.tracos || [])
+          .map((tr) => `<span class="badge-status" style="margin-right:4px;">${esc(tr)}</span>`)
+          .join("");
+        const badgesHtml = papel.length || tracosChips
+          ? `<div style="margin-top:6px; display:flex; flex-wrap:wrap; gap:4px; align-items:center;">${papel.map((b) => `<span class="badge-status ativo">${esc(b)}</span>`).join("")}${tracosChips}</div>`
+          : "";
         const expandido = part.id === participanteDetalheId;
         const chaveBarras = String(part.id);
         const valorBarras = `${part.alianca}:${part.romance}`;
@@ -1722,8 +1799,9 @@
                 <span class="badge-status ${ativo ? "ativo" : ""}">${ativo ? "Na casa" : "Eliminado(a)"}</span>
               </div>
               <div class="muted" style="margin-top:2px; font-size:0.8rem;">
-                ${esc(part.idade)} anos • ${esc(part.profissao)} • Grupo ${esc(part.grupo)}
+                ${esc(part.idade)} anos • ${esc(part.profissao)} • <span style="${part.grupo === "VIP" ? "color:var(--dourado-2); font-weight:700;" : ""}">${part.grupo === "VIP" ? "✨ VIP" : "Xepa"}</span>
               </div>
+              ${badgesHtml}
             </div>
             <span class="pc-seta">${expandido ? "▲" : "▼"}</span>
           </div>
@@ -1928,6 +2006,17 @@
         definirDigitando(false);
         mostrarAviso("Erro de conexão ao falar no Confessionário.");
       }
+    }
+
+    async function votarParedao(nome) {
+      const r = await apiFetch("/api/votar-eliminacao", {
+        method: "POST",
+        body: JSON.stringify({ alvo: nome }),
+      });
+      const d = await r.json();
+      if (!d.ok) { mostrarAviso(d.erro || "Não foi possível votar."); return; }
+      renderPacote(d.pacote);
+      mostrarAviso(`Voto registrado em ${nome}!`);
     }
 
     async function turnoAutonomo() {
