@@ -2,6 +2,7 @@ import json
 import logging
 import os
 import random
+import re
 from google import genai
 from google.genai import types
 
@@ -119,6 +120,25 @@ def _resumo_estado_para_prompt(estado: dict) -> str:
     )
 
 
+def _linhas_contexto_mundo(limite: int = 3) -> list[str]:
+    ctx = ler_contexto()
+    if not ctx:
+        return []
+    linhas = []
+    for bruta in ctx.splitlines():
+        limpa = bruta.strip().lstrip("-*•0123456789. ").strip()
+        limpa = re.sub(
+            r"^(BBB atual|trends?( nacional| viral)?|gí?rias? em alta|fofoca|notí?cias?|memes?|música(s)? em alta|assunto do momento)([^:]{0,30}:)?\s*",
+            "",
+            limpa,
+            flags=re.IGNORECASE,
+        ).strip()
+        if len(limpa) >= 15:
+            linhas.append(limpa[:90])
+    random.shuffle(linhas)
+    return linhas[:limite]
+
+
 def _gerar_feed_offline_garantido(estado: dict, quantidade: int = 6) -> list[dict]:
     """Gera posts do Pulse 100% offline, na hora, sem repetir os textos da leva anterior."""
     p = estado["personagem"]
@@ -196,6 +216,14 @@ def _gerar_feed_offline_garantido(estado: dict, quantidade: int = 6) -> list[dic
     ]
 
     random.shuffle(pool_frases)
+
+    frases_mundo = [
+        f"O país inteiro comenta '{frase}' — e lá dentro da casa alguém nunca larga o celular."
+        for frase in _linhas_contexto_mundo(3)
+    ]
+    if frases_mundo:
+        pool_frases = frases_mundo + pool_frases
+
     posts = []
 
     for idx in range(min(quantidade, len(perfis))):
