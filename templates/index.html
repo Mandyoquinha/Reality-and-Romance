@@ -1,0 +1,2030 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Reality &amp; Romance RPG</title>
+  <meta name="theme-color" content="#0d0a14" />
+  <link rel="manifest" href="/static/manifest.json" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Playfair+Display:ital,wght@0,600;0,700;0,800;1,600&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg: #0d0a14;
+      --surface: #161022;
+      --surface-2: #1e1730;
+      --surface-3: #292042;
+      --border: rgba(255, 235, 200, 0.09);
+      --border-forte: rgba(255, 235, 200, 0.2);
+      --texto: #f4eee3;
+      --muted: #a99fb8;
+      --dourado: #e9b95e;
+      --dourado-2: #f6d998;
+      --dourado-3: #c98f35;
+      --rosa: #ff6b9d;
+      --grad: linear-gradient(135deg, #f6d998 0%, #e9b95e 45%, #d29a3f 100%);
+      --grad-rosa: linear-gradient(135deg, #ff6b9d, #ff9d6b);
+      --ok: #3ddc97;
+      --warn: #fbbf24;
+      --danger: #f87171;
+      --sombra: 0 18px 44px rgba(0, 0, 0, 0.5);
+      --font-titulo: "Playfair Display", Georgia, serif;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      background:
+        radial-gradient(circle at 88% -10%, rgba(233, 185, 94, 0.10), transparent 55%),
+        radial-gradient(circle at -5% 105%, rgba(255, 107, 157, 0.08), transparent 55%),
+        var(--bg);
+      color: var(--texto);
+      font-family: "Inter", "Segoe UI", system-ui, sans-serif;
+      -webkit-font-smoothing: antialiased;
+      overflow-x: hidden;
+    }
+
+    h1, h2, h3 { font-family: var(--font-titulo); letter-spacing: 0.01em; }
+
+    ::-webkit-scrollbar { width: 10px; }
+    ::-webkit-scrollbar-track { background: transparent; }
+    ::-webkit-scrollbar-thumb {
+      background: rgba(233, 185, 94, 0.25);
+      border-radius: 999px;
+      border: 2px solid transparent;
+      background-clip: content-box;
+    }
+    ::-webkit-scrollbar-thumb:hover { background: rgba(233, 185, 94, 0.45); background-clip: content-box; }
+
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after {
+        animation-duration: 0.01ms !important;
+        animation-iteration-count: 1 !important;
+        transition-duration: 0.01ms !important;
+      }
+    }
+
+    /* ===== TOAST ===== */
+    #aviso-geral {
+      position: fixed;
+      top: 78px; left: 50%;
+      transform: translateX(-50%);
+      z-index: 200;
+      background: linear-gradient(135deg, rgba(41, 32, 66, 0.97), rgba(30, 23, 48, 0.97));
+      border: 1px solid rgba(233, 185, 94, 0.4);
+      color: var(--texto);
+      padding: 11px 20px;
+      border-radius: 999px;
+      font-size: 0.88rem;
+      font-weight: 500;
+      box-shadow: 0 12px 34px rgba(0, 0, 0, 0.55), 0 0 22px rgba(233, 185, 94, 0.14);
+      max-width: 90vw;
+      text-align: center;
+      animation: toastEntrar 0.4s cubic-bezier(0.34, 1.56, 0.64, 1) both;
+    }
+    #aviso-geral:empty { display: none; }
+    #aviso-geral.saindo { animation: toastSair 0.35s ease forwards; }
+    @keyframes toastEntrar {
+      from { opacity: 0; transform: translateX(-50%) translateY(-16px) scale(0.9); }
+      to { opacity: 1; transform: translateX(-50%) translateY(0) scale(1); }
+    }
+    @keyframes toastSair {
+      from { opacity: 1; transform: translateX(-50%) translateY(0) scale(1); }
+      to { opacity: 0; transform: translateX(-50%) translateY(-10px) scale(0.95); }
+    }
+
+    /* ===== HEADER ===== */
+    header {
+      position: sticky; top: 0; z-index: 100;
+      display: flex; align-items: center; justify-content: space-between; gap: 12px;
+      padding: 12px 20px;
+      background: rgba(13, 10, 20, 0.82);
+      backdrop-filter: blur(18px);
+      -webkit-backdrop-filter: blur(18px);
+      border-bottom: 1px solid var(--border);
+      animation: descidaSuave 0.5s ease both;
+    }
+    @keyframes descidaSuave {
+      from { opacity: 0; transform: translateY(-14px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    .brand {
+      font-family: var(--font-titulo);
+      font-weight: 800; font-size: 1.12rem; letter-spacing: 0.08em;
+      background: var(--grad);
+      -webkit-background-clip: text; background-clip: text;
+      -webkit-text-fill-color: transparent; color: transparent;
+      cursor: pointer;
+      user-select: none;
+      white-space: nowrap;
+    }
+    .nav-jogo { display: none; gap: 8px; align-items: center; }
+    .nav-jogo.visivel { display: flex; }
+
+    .pill-nav {
+      position: relative;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      color: var(--texto);
+      border-radius: 999px;
+      padding: 7px 16px;
+      font-size: 0.84rem;
+      font-weight: 600;
+      cursor: pointer;
+      font-family: inherit;
+      overflow: hidden;
+      transition: transform 0.15s cubic-bezier(0.34, 1.56, 0.64, 1), border-color 0.2s, box-shadow 0.2s;
+    }
+    .pill-nav::after {
+      content: "";
+      position: absolute; inset: 0;
+      background: linear-gradient(110deg, transparent 30%, rgba(255, 255, 255, 0.22) 50%, transparent 70%);
+      transform: translateX(-120%);
+      transition: transform 0.5s;
+    }
+    .pill-nav:hover { transform: translateY(-2px); border-color: rgba(233, 185, 94, 0.45); }
+    .pill-nav:hover::after { transform: translateX(120%); }
+    .pill-nav.ativo {
+      background: var(--grad);
+      border-color: transparent;
+      color: #241a08;
+      box-shadow: 0 6px 18px rgba(233, 185, 94, 0.35);
+    }
+
+    .acoes-topo { display: flex; gap: 8px; align-items: center; position: relative; }
+
+    .btn-icone {
+      width: 38px; height: 38px;
+      display: flex; align-items: center; justify-content: center;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: 999px;
+      color: var(--texto);
+      font-size: 1rem;
+      cursor: pointer;
+      transition: transform 0.25s, background 0.15s, border-color 0.15s;
+    }
+    .btn-icone:hover { background: var(--surface-3); border-color: rgba(233, 185, 94, 0.4); transform: rotate(90deg); }
+
+    .dropdown {
+      display: none;
+      position: absolute;
+      top: 46px; right: 0;
+      width: 290px;
+      background: linear-gradient(160deg, var(--surface-2), var(--surface));
+      border: 1px solid var(--border-forte);
+      border-radius: 18px;
+      box-shadow: var(--sombra);
+      padding: 10px;
+      z-index: 150;
+    }
+    .dropdown.aberto { display: block; animation: menuAbrir 0.25s cubic-bezier(0.34, 1.4, 0.64, 1) both; }
+    @keyframes menuAbrir {
+      from { opacity: 0; transform: translateY(-10px) scale(0.96); }
+      to { opacity: 1; transform: translateY(0) scale(1); }
+    }
+    .item-menu {
+      display: flex; align-items: center; gap: 10px;
+      width: 100%;
+      background: transparent;
+      border: none;
+      color: var(--texto);
+      padding: 10px 12px;
+      border-radius: 10px;
+      font-size: 0.88rem;
+      font-family: inherit;
+      cursor: pointer;
+      text-align: left;
+      transition: background 0.15s, transform 0.15s, padding-left 0.2s;
+    }
+    .item-menu:hover { background: rgba(233, 185, 94, 0.1); transform: translateX(3px); }
+    .item-menu.perigo { color: #fca5a5; }
+    .sep-menu { height: 1px; background: var(--border); margin: 6px 4px; }
+    .menu-api { padding: 8px 12px 10px; display: flex; flex-direction: column; gap: 8px; }
+    .menu-api label { font-size: 0.78rem; color: var(--muted); font-weight: 600; }
+    .menu-api .linha { display: flex; gap: 8px; }
+    .menu-api input { flex: 1; min-width: 0; }
+
+    /* ===== BOTÕES ===== */
+    button { font-family: inherit; cursor: pointer; }
+
+    .btn-primario {
+      position: relative;
+      background: var(--grad);
+      color: #241a08;
+      border: none;
+      border-radius: 999px;
+      padding: 11px 24px;
+      font-weight: 700;
+      font-size: 0.92rem;
+      overflow: hidden;
+      box-shadow: 0 8px 24px rgba(233, 185, 94, 0.32);
+      transition: transform 0.15s cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 0.2s, filter 0.15s;
+    }
+    .btn-primario::after {
+      content: "";
+      position: absolute; inset: 0;
+      background: linear-gradient(110deg, transparent 30%, rgba(255, 255, 255, 0.5) 50%, transparent 70%);
+      transform: translateX(-130%);
+    }
+    .btn-primario:hover { filter: brightness(1.07); transform: translateY(-2px); box-shadow: 0 14px 32px rgba(233, 185, 94, 0.45); }
+    .btn-primario:hover::after { animation: brilhoPassada 0.7s ease; }
+    @keyframes brilhoPassada { to { transform: translateX(130%); } }
+    .btn-primario:active { transform: scale(0.96); }
+    .btn-primario:disabled { opacity: 0.45; cursor: not-allowed; transform: none; }
+
+    .btn-sec {
+      background: var(--surface-2);
+      color: var(--texto);
+      border: 1px solid var(--border);
+      border-radius: 999px;
+      padding: 10px 20px;
+      font-weight: 600;
+      font-size: 0.9rem;
+      transition: background 0.15s, border-color 0.2s, transform 0.15s;
+    }
+    .btn-sec:hover { background: var(--surface-3); border-color: rgba(233, 185, 94, 0.4); transform: translateY(-2px); }
+    .btn-sec:disabled { opacity: 0.5; cursor: not-allowed; transform: none; }
+
+    .btn-perigo {
+      background: rgba(248, 113, 113, 0.1);
+      color: #fca5a5;
+      border: 1px solid rgba(248, 113, 113, 0.3);
+      border-radius: 999px;
+      padding: 8px 16px;
+      font-weight: 600;
+      font-size: 0.84rem;
+      transition: background 0.15s, transform 0.15s;
+    }
+    .btn-perigo:hover { background: rgba(248, 113, 113, 0.22); transform: translateY(-1px); }
+
+    .chip {
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      color: var(--muted);
+      border-radius: 999px;
+      padding: 7px 14px;
+      font-size: 0.82rem;
+      font-weight: 600;
+      transition: all 0.18s cubic-bezier(0.34, 1.4, 0.64, 1);
+    }
+    .chip:hover { color: var(--texto); border-color: rgba(233, 185, 94, 0.5); background: var(--surface-3); transform: translateY(-2px); }
+    .chip.ativo {
+      background: rgba(61, 220, 151, 0.14);
+      border-color: rgba(61, 220, 151, 0.55);
+      color: var(--ok);
+    }
+
+    /* ===== FORM ===== */
+    input, select, textarea {
+      background: var(--surface-2);
+      color: var(--texto);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 10px 14px;
+      font-size: 0.92rem;
+      font-family: inherit;
+      transition: border-color 0.2s, box-shadow 0.2s;
+    }
+    input:focus, select:focus, textarea:focus {
+      outline: none;
+      border-color: var(--dourado);
+      box-shadow: 0 0 0 3px rgba(233, 185, 94, 0.16);
+    }
+    input[type="number"] { width: 80px; }
+    textarea { resize: vertical; line-height: 1.6; }
+    ::placeholder { color: rgba(169, 159, 184, 0.55); }
+    select { cursor: pointer; }
+
+    .campo { display: flex; flex-direction: column; gap: 6px; margin-bottom: 12px; }
+    .campo label { font-size: 0.8rem; color: var(--muted); font-weight: 600; }
+
+    .muted { color: var(--muted); font-size: 0.86rem; }
+
+    /* ===== TELAS ===== */
+    .container { max-width: 1100px; margin: 0 auto; padding: 30px 18px; }
+
+    .hero {
+      position: relative;
+      background:
+        radial-gradient(circle at 88% 6%, rgba(233, 185, 94, 0.16), transparent 52%),
+        radial-gradient(circle at 4% 98%, rgba(255, 107, 157, 0.1), transparent 52%),
+        linear-gradient(160deg, var(--surface-2), var(--surface));
+      border: 1px solid var(--border-forte);
+      border-radius: 26px;
+      padding: 44px 36px;
+      margin-bottom: 26px;
+      box-shadow: var(--sombra);
+      overflow: hidden;
+      animation: heroEntrar 0.6s cubic-bezier(0.22, 1, 0.36, 1) both;
+    }
+    @keyframes heroEntrar {
+      from { opacity: 0; transform: translateY(24px) scale(0.98); }
+      to { opacity: 1; transform: translateY(0) scale(1); }
+    }
+    .hero h2 {
+      font-size: 2.2rem;
+      margin: 0 0 12px;
+      font-style: italic;
+      background: var(--grad);
+      -webkit-background-clip: text; background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+    .hero p { max-width: 640px; margin: 0 0 22px; line-height: 1.7; }
+    .hero .acoes { display: flex; flex-wrap: wrap; gap: 10px; }
+
+    .fagulha {
+      position: absolute;
+      color: var(--dourado-2);
+      pointer-events: none;
+      animation: flutuarFagulha 6s ease-in-out infinite;
+      text-shadow: 0 0 12px rgba(246, 217, 152, 0.8);
+      opacity: 0.7;
+    }
+    @keyframes flutuarFagulha {
+      0%, 100% { transform: translateY(0) rotate(0deg) scale(1); opacity: 0.35; }
+      50% { transform: translateY(-16px) rotate(20deg) scale(1.2); opacity: 0.9; }
+    }
+
+    .secao-titulo {
+      display: flex; align-items: center; justify-content: space-between;
+      margin: 30px 0 16px;
+      animation: subirSuave 0.5s ease 0.15s both;
+    }
+    @keyframes subirSuave {
+      from { opacity: 0; transform: translateY(12px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    .secao-titulo h3 { margin: 0; font-size: 1.2rem; }
+    .secao-titulo h3::after {
+      content: "";
+      display: block;
+      width: 46px; height: 2px;
+      margin-top: 6px;
+      border-radius: 2px;
+      background: var(--grad);
+    }
+
+    .grid-saves { display: grid; grid-template-columns: repeat(auto-fill, minmax(270px, 1fr)); gap: 16px; }
+
+    .save-card {
+      position: relative;
+      background: linear-gradient(160deg, var(--surface-2), var(--surface));
+      border: 1px solid var(--border);
+      border-radius: 20px;
+      padding: 20px;
+      display: flex; flex-direction: column; gap: 14px;
+      overflow: hidden;
+      transition: transform 0.2s cubic-bezier(0.34, 1.4, 0.64, 1), border-color 0.2s, box-shadow 0.25s;
+      animation: subirSuave 0.5s ease both;
+    }
+    .save-card:hover {
+      transform: translateY(-5px) scale(1.01);
+      border-color: rgba(233, 185, 94, 0.45);
+      box-shadow: 0 18px 38px rgba(233, 185, 94, 0.12);
+    }
+    .save-card::after {
+      content: "";
+      position: absolute; inset: 0;
+      background: linear-gradient(110deg, transparent 35%, rgba(246, 217, 152, 0.08) 50%, transparent 65%);
+      transform: translateX(-130%);
+      transition: transform 0.6s;
+      pointer-events: none;
+    }
+    .save-card:hover::after { transform: translateX(130%); }
+    .save-topo { display: flex; align-items: center; gap: 12px; }
+    .save-info { min-width: 0; }
+    .save-info strong { display: block; font-size: 1.02rem; font-family: var(--font-titulo); }
+    .save-acoes { display: flex; gap: 8px; }
+
+    .avatar {
+      width: 46px; height: 46px;
+      border-radius: 999px;
+      display: flex; align-items: center; justify-content: center;
+      font-weight: 800;
+      font-size: 1.05rem;
+      color: #fff;
+      flex-shrink: 0;
+      box-shadow: 0 4px 16px rgba(0, 0, 0, 0.4), inset 0 1px 0 rgba(255, 255, 255, 0.25);
+      user-select: none;
+      transition: transform 0.2s cubic-bezier(0.34, 1.56, 0.64, 1);
+    }
+    .avatar:hover { transform: scale(1.08); }
+    .avatar.pequeno { width: 34px; height: 34px; font-size: 0.85rem; }
+    .avatar.grande { width: 64px; height: 64px; font-size: 1.5rem; }
+
+    /* ===== CRIAÇÃO ===== */
+    .painel-criacao {
+      background: linear-gradient(165deg, var(--surface-2), var(--surface));
+      border: 1px solid var(--border);
+      border-radius: 24px;
+      padding: 28px;
+      box-shadow: var(--sombra);
+      animation: heroEntrar 0.5s ease both;
+    }
+    .painel-criacao h2 { font-style: italic; }
+    .grid-criacao { display: grid; grid-template-columns: 1fr 1fr; gap: 28px; }
+    @media (max-width: 900px) { .grid-criacao { grid-template-columns: 1fr; } }
+
+    .atr-linha {
+      display: flex; align-items: center; justify-content: space-between;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      padding: 10px 14px; border-radius: 12px; margin-bottom: 8px;
+      transition: border-color 0.2s, transform 0.15s;
+    }
+    .atr-linha:hover { border-color: rgba(233, 185, 94, 0.35); transform: translateX(3px); }
+    .atr-controles { display: flex; align-items: center; gap: 8px; }
+    .atr-valor { font-weight: 800; min-width: 26px; text-align: center; color: var(--dourado-2); }
+
+    .btn-ponto {
+      width: 30px; height: 30px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      background: var(--surface-3);
+      color: var(--texto);
+      font-weight: 700;
+      font-size: 0.95rem;
+      display: flex; align-items: center; justify-content: center;
+      transition: all 0.15s cubic-bezier(0.34, 1.56, 0.64, 1);
+    }
+    .btn-ponto:hover { border-color: var(--dourado); color: var(--dourado-2); transform: scale(1.15); }
+    .btn-ponto:active { transform: scale(0.9); }
+    .btn-ponto:disabled { opacity: 0.35; cursor: not-allowed; transform: none; }
+
+    .card-elenco-criacao {
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 13px;
+      margin-bottom: 10px;
+      transition: border-color 0.2s, transform 0.18s;
+      animation: subirSuave 0.4s ease both;
+    }
+    .card-elenco-criacao:hover { border-color: rgba(233, 185, 94, 0.35); transform: translateY(-2px); }
+
+    /* ===== TELA DE JOGO (CHAT) ===== */
+    #tela-jogo { display: none; flex-direction: column; height: calc(100vh - 63px); }
+    #tela-jogo.visivel { display: flex; animation: jogoEntrar 0.5s ease both; }
+    @keyframes jogoEntrar {
+      from { opacity: 0; transform: scale(0.985); }
+      to { opacity: 1; transform: scale(1); }
+    }
+
+    .barra-status {
+      display: flex; align-items: center; gap: 14px;
+      padding: 12px 20px;
+      border-bottom: 1px solid var(--border);
+      background: linear-gradient(180deg, rgba(30, 23, 48, 0.75), rgba(22, 16, 34, 0.55));
+      backdrop-filter: blur(10px);
+      flex-wrap: wrap;
+    }
+    .barra-status .info { min-width: 0; }
+    .barra-status .info strong { display: block; font-size: 1rem; font-family: var(--font-titulo); }
+    .barra-status .info span { font-size: 0.8rem; color: var(--muted); }
+    .term-mini { margin-left: auto; display: flex; align-items: center; gap: 8px; }
+    .term-mini .barra {
+      width: 110px; height: 8px; border-radius: 999px;
+      background: linear-gradient(90deg, #ef4444, #eab308, #22c55e);
+      position: relative;
+      box-shadow: inset 0 1px 4px rgba(0, 0, 0, 0.5);
+    }
+    .term-mini .marcador {
+      position: absolute; top: -3px; width: 5px; height: 14px;
+      background: #fff; border-radius: 3px; transform: translateX(-50%);
+      box-shadow: 0 0 8px rgba(255, 255, 255, 0.95);
+      transition: left 0.7s cubic-bezier(0.34, 1.3, 0.64, 1);
+    }
+
+    .chat {
+      flex: 1;
+      overflow-y: auto;
+      padding: 26px 18px;
+      display: flex; flex-direction: column; gap: 18px;
+      max-width: 860px;
+      width: 100%;
+      margin: 0 auto;
+    }
+
+    .msg-linha {
+      display: flex; gap: 12px; align-items: flex-start;
+    }
+    .msg-linha.animar,
+    .msg-sistema.animar {
+      animation: msgPop 0.42s cubic-bezier(0.22, 1.28, 0.36, 1) both;
+    }
+    @keyframes msgPop {
+      from { opacity: 0; transform: translateY(16px) scale(0.96); }
+      to { opacity: 1; transform: translateY(0) scale(1); }
+    }
+    .msg-linha.voce { flex-direction: row-reverse; }
+
+    .balao {
+      max-width: 78%;
+      padding: 14px 18px;
+      border-radius: 18px;
+      line-height: 1.7;
+      font-size: 0.95rem;
+      white-space: pre-line;
+      box-shadow: 0 5px 18px rgba(0, 0, 0, 0.3);
+      position: relative;
+    }
+    .balao.narracao {
+      background: linear-gradient(160deg, var(--surface-2), var(--surface));
+      border: 1px solid var(--border);
+      border-left: 3px solid var(--dourado);
+      border-top-left-radius: 6px;
+    }
+    .balao.voce {
+      background: var(--grad);
+      color: #241a08;
+      font-weight: 500;
+      border-top-right-radius: 6px;
+      box-shadow: 0 6px 20px rgba(233, 185, 94, 0.28);
+    }
+    .balao.confessionario {
+      background: rgba(61, 220, 151, 0.07);
+      border: 1px solid rgba(61, 220, 151, 0.32);
+      border-left: 3px solid var(--ok);
+      border-top-left-radius: 6px;
+    }
+    .balao .detalhe {
+      display: inline-block; margin-top: 10px;
+      font-size: 0.76rem;
+      padding: 3px 12px;
+      border-radius: 999px;
+      background: rgba(0, 0, 0, 0.28);
+      color: rgba(255, 255, 255, 0.78);
+    }
+    .balao.voce .detalhe { background: rgba(36, 26, 8, 0.22); color: rgba(36, 26, 8, 0.85); }
+
+    .msg-sistema {
+      align-self: center;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      color: var(--muted);
+      font-size: 0.82rem;
+      padding: 7px 16px;
+      border-radius: 999px;
+      text-align: center;
+      max-width: 85%;
+    }
+
+    .avatar.narrador {
+      background: linear-gradient(135deg, #5a4a2f, var(--dourado-3));
+    }
+    .avatar.confessor { background: linear-gradient(135deg, #14532d, var(--ok)); }
+
+    /* Indicador "narrador digitando" */
+    .digitando-balao { display: flex; gap: 5px; align-items: center; padding: 16px 20px; }
+    .digitando-balao .ponto {
+      width: 7px; height: 7px; border-radius: 999px;
+      background: var(--dourado-2);
+      animation: puloPonto 1.2s ease-in-out infinite;
+    }
+    .digitando-balao .ponto:nth-child(2) { animation-delay: 0.18s; }
+    .digitando-balao .ponto:nth-child(3) { animation-delay: 0.36s; }
+    @keyframes puloPonto {
+      0%, 60%, 100% { transform: translateY(0); opacity: 0.45; }
+      30% { transform: translateY(-6px); opacity: 1; }
+    }
+
+    /* ===== COMPOSER ===== */
+    .composer {
+      border-top: 1px solid var(--border);
+      background: rgba(13, 10, 20, 0.92);
+      backdrop-filter: blur(14px);
+      padding: 12px 18px 16px;
+      transition: box-shadow 0.3s;
+    }
+    .composer.confess { box-shadow: 0 -6px 30px rgba(61, 220, 151, 0.14); }
+    .composer-inner { max-width: 860px; margin: 0 auto; }
+
+    .contexto-linha {
+      display: flex; flex-wrap: wrap; gap: 8px; align-items: center;
+      margin-bottom: 10px;
+    }
+    .contexto-linha select {
+      padding: 7px 12px;
+      font-size: 0.82rem;
+      border-radius: 999px;
+      background: var(--surface-2);
+      transition: border-color 0.2s;
+    }
+    .contexto-linha select:hover { border-color: rgba(233, 185, 94, 0.4); }
+    .contexto-linha .direita { margin-left: auto; display: flex; gap: 8px; }
+
+    .sugestoes { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 10px; }
+    .sugestoes .chip { cursor: pointer; }
+
+    .linha-input { display: flex; gap: 10px; align-items: flex-end; }
+    .caixa-escrita {
+      flex: 1;
+      min-height: 52px;
+      max-height: 160px;
+      font-size: 0.96rem;
+      padding: 13px 18px;
+      border-radius: 16px;
+      background: var(--surface-2);
+      border: 1px solid var(--border-forte);
+      transition: border-color 0.2s, box-shadow 0.25s;
+    }
+    .caixa-escrita:focus {
+      outline: none;
+      border-color: var(--dourado);
+      box-shadow: 0 0 0 3px rgba(233, 185, 94, 0.15), 0 0 24px rgba(233, 185, 94, 0.08);
+    }
+    .caixa-escrita.verde:focus {
+      border-color: var(--ok);
+      box-shadow: 0 0 0 3px rgba(61, 220, 151, 0.15);
+    }
+
+    .btn-enviar {
+      width: 52px; height: 52px;
+      border-radius: 999px;
+      border: none;
+      background: var(--grad);
+      color: #241a08;
+      font-size: 1.25rem;
+      display: flex; align-items: center; justify-content: center;
+      box-shadow: 0 8px 24px rgba(233, 185, 94, 0.4);
+      transition: transform 0.18s cubic-bezier(0.34, 1.56, 0.64, 1), filter 0.15s, box-shadow 0.2s;
+      flex-shrink: 0;
+    }
+    .btn-enviar:hover { filter: brightness(1.1); transform: translateY(-3px) rotate(-8deg); box-shadow: 0 12px 30px rgba(233, 185, 94, 0.55); }
+    .btn-enviar:active { transform: scale(0.9); }
+    .btn-enviar:disabled { opacity: 0.45; cursor: not-allowed; transform: none; }
+
+    .dica { font-size: 0.76rem; color: var(--muted); margin-top: 8px; text-align: center; }
+
+    /* ===== DRAWERS ===== */
+    #drawer-overlay {
+      display: none;
+      position: fixed; inset: 0;
+      background: rgba(5, 3, 10, 0.6);
+      backdrop-filter: blur(3px);
+      z-index: 300;
+      animation: fadeIn 0.25s ease both;
+    }
+    #drawer-overlay.aberto { display: block; }
+    @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+
+    .drawer {
+      position: fixed;
+      top: 0; right: 0; bottom: 0;
+      width: 440px;
+      max-width: 100vw;
+      background: linear-gradient(170deg, var(--surface-2) 0%, var(--surface) 40%);
+      border-left: 1px solid var(--border-forte);
+      box-shadow: -24px 0 60px rgba(0, 0, 0, 0.6);
+      z-index: 310;
+      transform: translateX(108%);
+      transition: transform 0.38s cubic-bezier(0.32, 1.25, 0.5, 1);
+      display: flex; flex-direction: column;
+    }
+    .drawer.aberto { transform: translateX(0); }
+
+    .drawer-topo {
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 16px 20px;
+      border-bottom: 1px solid var(--border);
+      background: linear-gradient(90deg, rgba(233, 185, 94, 0.06), transparent);
+    }
+    .drawer-topo h3 { margin: 0; font-size: 1.05rem; font-style: italic; color: var(--dourado-2); }
+
+    .drawer-corpo { flex: 1; overflow-y: auto; padding: 18px 20px; }
+
+    .term-barra-bg {
+      height: 12px; border-radius: 999px; margin: 10px 0 6px;
+      background: linear-gradient(90deg, #ef4444 0%, #f97316 25%, #eab308 50%, #84cc16 75%, #22c55e 100%);
+      position: relative;
+      box-shadow: inset 0 2px 5px rgba(0, 0, 0, 0.45);
+    }
+    .term-marcador {
+      position: absolute; top: -4px; width: 6px; height: 20px;
+      background: #fff; border-radius: 3px; transform: translateX(-50%);
+      box-shadow: 0 0 10px rgba(255, 255, 255, 0.9);
+      transition: left 0.7s cubic-bezier(0.34, 1.3, 0.64, 1);
+    }
+
+    .marca-item {
+      padding: 10px 13px; border-radius: 12px; font-size: 0.85rem; margin-bottom: 8px;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-left: 3px solid var(--ok);
+    }
+    .marca-item.negativa { border-left-color: var(--danger); }
+
+    .participante-card {
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 13px;
+      margin-bottom: 10px;
+      transition: transform 0.18s, border-color 0.22s, box-shadow 0.22s;
+    }
+    .participante-card:hover { border-color: rgba(233, 185, 94, 0.4); transform: translateY(-2px); }
+    .participante-card.expandido {
+      border-color: var(--dourado);
+      background: linear-gradient(135deg, rgba(233, 185, 94, 0.1), rgba(255, 107, 157, 0.05));
+      box-shadow: 0 10px 26px rgba(233, 185, 94, 0.16);
+      border-radius: 16px 16px 0 0;
+      margin-bottom: 0;
+      transform: none;
+    }
+    .pc-topo { display: flex; gap: 10px; align-items: center; }
+    .pc-seta {
+      color: var(--dourado-2); font-size: 0.72rem; flex-shrink: 0;
+      transition: transform 0.3s cubic-bezier(0.34, 1.56, 0.64, 1);
+    }
+    .participante-card:hover .pc-seta { transform: scale(1.3); }
+    .pc-resumo { font-size: 0.8rem; color: var(--muted); margin-top: 8px; }
+
+    .det-participante {
+      background: var(--surface-2);
+      border: 1px solid var(--dourado);
+      border-top: none;
+      border-radius: 0 0 16px 16px;
+      padding: 14px;
+      margin-bottom: 16px;
+      animation: detDesdobrar 0.32s cubic-bezier(0.22, 1.2, 0.36, 1);
+      transform-origin: top;
+    }
+    @keyframes detDesdobrar {
+      from { opacity: 0; transform: scaleY(0.82) translateY(-8px); }
+      to { opacity: 1; transform: scaleY(1) translateY(0); }
+    }
+
+    .badge-status {
+      display: inline-block; padding: 3px 10px; border-radius: 999px;
+      font-size: 0.72rem; font-weight: 600;
+      background: var(--surface-3); color: #cfc9dd;
+    }
+    .badge-status.ativo {
+      background: rgba(61, 220, 151, 0.13); color: var(--ok);
+      border: 1px solid rgba(61, 220, 151, 0.35);
+    }
+
+    .barra-mini {
+      height: 7px; border-radius: 999px;
+      background: rgba(0, 0, 0, 0.45); overflow: hidden; margin-top: 4px;
+    }
+    .barra-alianca {
+      height: 100%; border-radius: 999px;
+      background: linear-gradient(90deg, #59c3ff, #9d8cff);
+      transition: width 0.8s cubic-bezier(0.22, 1, 0.36, 1);
+      position: relative;
+    }
+    .barra-romance {
+      height: 100%; border-radius: 999px;
+      background: var(--grad-rosa);
+      transition: width 0.8s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    .feed-pulse { display: flex; flex-direction: column; gap: 12px; }
+    .post-card {
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 14px 16px;
+      transition: border-color 0.2s, transform 0.18s cubic-bezier(0.34, 1.4, 0.64, 1), box-shadow 0.2s;
+    }
+    .post-card.animar {
+      animation: postEntrar 0.45s cubic-bezier(0.22, 1.2, 0.36, 1) both;
+    }
+    @keyframes postEntrar {
+      from { opacity: 0; transform: translateY(18px) scale(0.96); }
+      to { opacity: 1; transform: translateY(0) scale(1); }
+    }
+    .post-card:hover {
+      border-color: rgba(233, 185, 94, 0.45);
+      transform: translateY(-3px);
+      box-shadow: 0 12px 26px rgba(0, 0, 0, 0.35);
+    }
+    .post-topo { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 6px; margin-bottom: 4px; }
+    .post-handle { color: var(--muted); font-size: 0.82rem; }
+    .post-tag {
+      color: var(--dourado-2); font-size: 0.8rem; font-weight: 700;
+      padding: 2px 10px; border-radius: 999px;
+      background: rgba(233, 185, 94, 0.1);
+      border: 1px solid rgba(233, 185, 94, 0.25);
+    }
+    .post-texto { font-size: 0.92rem; line-height: 1.6; margin: 8px 0; }
+    .post-rodape { display: flex; gap: 16px; color: var(--muted); font-size: 0.78rem; }
+    .post-rodape span { transition: color 0.2s, transform 0.2s; }
+    .post-rodape span:hover { color: var(--rosa); transform: scale(1.08); }
+
+    @media (max-width: 640px) {
+      .drawer { width: 100vw; }
+      .balao { max-width: 88%; }
+      .hero { padding: 30px 22px; }
+      .hero h2 { font-size: 1.6rem; }
+      .brand { font-size: 0.95rem; }
+    }
+  </style>
+</head>
+<body>
+  <div id="aviso-geral"></div>
+
+  <header>
+    <div class="brand" onclick="cliqueBrand()">REALITY &amp; ROMANCE</div>
+
+    <nav class="nav-jogo" id="nav-jogo">
+      <button class="pill-nav" id="pill-ficha" onclick="abrirDrawer('ficha')">✦ Ficha</button>
+      <button class="pill-nav" id="pill-elenco" onclick="abrirDrawer('elenco')">♛ Elenco</button>
+      <button class="pill-nav" id="pill-pulse" onclick="abrirDrawer('pulse')">♥ Pulse</button>
+    </nav>
+
+    <div class="acoes-topo">
+      <button class="btn-icone" onclick="alternarMenu()" title="Menu">⚙</button>
+      <div class="dropdown" id="menu-config">
+        <div class="menu-api">
+          <label>Chave Gemini API (opcional — deixa em branco para modo local)</label>
+          <div class="linha">
+            <input id="input-api-key" type="password" placeholder="Sua chave API" />
+            <button class="btn-sec" style="padding:8px 14px; font-size:0.82rem;" onclick="salvarApiKey()">Salvar</button>
+          </div>
+          <span class="muted" id="status-api">Modo local ativo</span>
+        </div>
+        <div class="sep-menu"></div>
+        <button class="item-menu" onclick="fecharMenu(); turnoAutonomo()">🎭 &nbsp;Rodada autônoma da casa</button>
+        <button class="item-menu" onclick="fecharMenu(); avancarEtapa()">⏭ &nbsp;Avançar etapa da semana</button>
+        <div class="sep-menu"></div>
+        <button class="item-menu" onclick="fecharMenu(); salvarManual()">💾 &nbsp;Salvar progresso agora</button>
+        <button class="item-menu" onclick="fecharMenu(); baixarBackupSave()">⬇️ &nbsp;Baixar backup (.json)</button>
+        <div class="sep-menu"></div>
+        <button class="item-menu perigo" onclick="fecharMenu(); voltarInicio()">🏠 &nbsp;Voltar para a Tela Inicial</button>
+      </div>
+    </div>
+  </header>
+
+  <!-- TELA 1: INÍCIO / SAVES -->
+  <main id="tela-inicio">
+    <div class="container">
+      <div class="hero">
+        <span class="fagulha" style="top:14%; right:9%; font-size:1.3rem; animation-delay:0s;">✦</span>
+        <span class="fagulha" style="top:58%; right:18%; font-size:0.9rem; animation-delay:1.4s;">✧</span>
+        <span class="fagulha" style="top:30%; right:28%; font-size:1.1rem; animation-delay:2.8s;">✦</span>
+        <span class="fagulha" style="bottom:16%; left:6%; font-size:0.85rem; animation-delay:2s;">✧</span>
+        <h2>Reality &amp; Romance RPG</h2>
+        <p class="muted" style="max-width:640px; font-size:0.95rem;">
+          Entre na casa mais desejada do país, construa alianças, provoque romances e sobreviva às eliminações.
+          Cada aparelho tem seus saves privados, o feed <strong>Pulse</strong> reage a tudo que você faz,
+          e a narração funciona mesmo sem chave de API.
+        </p>
+        <div class="acoes">
+          <button class="btn-primario" onclick="abrirTelaCriacao()">+ Nova temporada</button>
+          <button class="btn-sec" onclick="document.getElementById('input-importar-save').click()">Importar backup</button>
+          <input id="input-importar-save" type="file" accept=".json" style="display:none;" onchange="importarSaveArquivo(event)" />
+        </div>
+      </div>
+
+      <div class="secao-titulo">
+        <h3>Seus saves</h3>
+      </div>
+      <div id="lista-saves-inicio" class="grid-saves"></div>
+    </div>
+  </main>
+
+  <!-- TELA 2: CRIAÇÃO -->
+  <main id="tela-criacao" style="display:none;">
+    <div class="container">
+      <div class="painel-criacao">
+        <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; margin-bottom:18px;">
+          <h2 style="margin:0; font-style:italic;">Nova temporada</h2>
+          <button class="btn-sec" onclick="mostrarApenasTela('inicio')">Cancelar</button>
+        </div>
+
+        <div class="grid-criacao">
+          <div>
+            <h3>Sua personagem</h3>
+            <div class="campo"><label>Nome</label><input id="p-nome" value="Valentina" /></div>
+            <div class="campo"><label>Idade</label><input id="p-idade" type="number" value="23" /></div>
+            <div class="campo"><label>Profissão</label><input id="p-profissao" value="Designer e DJ" /></div>
+            <div class="campo"><label>Cidade</label><input id="p-cidade" value="Salvador" /></div>
+            <div class="campo"><label>Estilo de jogo</label><input id="p-estilo" value="Charme, estratégia e fogo no parquinho" /></div>
+            <div class="campo"><label>Segredo na casa</label><input id="p-segredo" value="Já conhece alguém de fora da casa." /></div>
+
+            <h3 style="margin-top:16px;">Atributos — restam <span id="pontos-restantes" style="color:var(--dourado-2);">0</span> pts</h3>
+            <div id="lista-atributos-criacao"></div>
+          </div>
+
+          <div>
+            <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
+              <h3 style="margin:0;">Elenco da temporada</h3>
+              <button class="btn-sec" style="padding:8px 16px; font-size:0.84rem;" onclick="sortearElencoCriacao()">↻ Sortear novo elenco</button>
+            </div>
+            <p class="muted" style="margin-top:0;">Edite como cada participante age, flerta, provoca ou joga antes de entrar na casa.</p>
+            <div id="lista-elenco-criacao" style="max-height:520px; overflow-y:auto; padding-right:4px;"></div>
+
+            <button class="btn-primario" style="width:100%; margin-top:14px;" onclick="iniciarTemporada()">
+              Entrar na casa
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <!-- TELA 3: JOGO (CHAT) -->
+  <main id="tela-jogo">
+    <div class="barra-status">
+      <div class="avatar pequeno" id="status-avatar">?</div>
+      <div class="info">
+        <strong id="j-nome">—</strong>
+        <span id="j-ciclo">—</span>
+      </div>
+      <div class="term-mini" title="Termômetro do público">
+        <span class="muted" style="font-size:0.78rem;">Público</span>
+        <div class="barra"><div id="term-marcador" class="marcador" style="left:50%;"></div></div>
+        <strong id="term-valor" style="font-size:0.85rem;">0</strong>
+      </div>
+    </div>
+
+    <div id="historico-cena" class="chat"></div>
+
+    <div class="composer" id="composer-caixa">
+      <div class="composer-inner">
+        <div id="sugestoes-rapidas" class="sugestoes"></div>
+
+        <div class="contexto-linha">
+          <select id="select-comodo" onchange="mudarComodo()" title="Cômodo atual"></select>
+          <select id="select-alvo" title="Foco na cena"></select>
+          <select id="select-atributo-teste" title="Teste de atributo"></select>
+          <div class="direita">
+            <button class="chip" id="btn-confessionario" onclick="alternarConfessionario()" title="Modo Confessionário">🎙 Confessionário</button>
+          </div>
+        </div>
+
+        <div class="linha-input">
+          <textarea
+            id="input-acao"
+            class="caixa-escrita"
+            placeholder="Escreva o que sua personagem faz, sente, olha ou fala... (Ctrl + Enter para enviar)"
+            onkeydown="if(event.ctrlKey && event.key==='Enter') enviarAcao()"
+          ></textarea>
+          <button class="btn-enviar" id="btn-enviar" onclick="enviarAcao()" title="Enviar (Ctrl+Enter)">➤</button>
+        </div>
+        <div class="dica">Ctrl + Enter envia • as cenas são salvas automaticamente</div>
+      </div>
+    </div>
+  </main>
+
+  <!-- DRAWER: FICHA -->
+  <div id="drawer-overlay" onclick="fecharDrawers()"></div>
+  <aside class="drawer" id="drawer-ficha">
+    <div class="drawer-topo">
+      <h3>Ficha, público &amp; marcas</h3>
+      <button class="btn-icone" onclick="fecharDrawers()">✕</button>
+    </div>
+    <div class="drawer-corpo">
+      <div style="display:flex; align-items:center; gap:14px; margin-bottom:16px;">
+        <div class="avatar grande" id="f-avatar">?</div>
+        <div>
+          <strong id="f-nome" style="font-size:1.15rem; display:block; font-family:var(--font-titulo);"></strong>
+          <span class="muted" id="f-info"></span>
+        </div>
+      </div>
+
+      <div style="margin-bottom:18px;">
+        <div style="display:flex; justify-content:space-between;">
+          <strong>Termômetro do público</strong>
+          <span><strong id="term-valor-drawer">0</strong> • <span id="term-faixa" class="muted"></span></span>
+        </div>
+        <div class="term-barra-bg">
+          <div id="term-marcador-drawer" class="term-marcador" style="left:50%;"></div>
+        </div>
+      </div>
+
+      <div style="margin-bottom:18px;">
+        <strong>Ficha travada — PE disponíveis: <span id="pe-disponiveis" style="color:var(--dourado-2);">0</span></strong>
+        <div id="lista-ficha-jogo" style="margin-top:8px;"></div>
+        <button id="btn-aplicar-pe" class="btn-primario" style="display:none; width:100%; margin-top:8px;" onclick="aplicarEvolucao()">
+          Adicionar pontos selecionados
+        </button>
+      </div>
+
+      <div>
+        <strong>Marcas deixadas em você</strong>
+        <div id="lista-marcas" style="margin-top:8px;"></div>
+      </div>
+    </div>
+  </aside>
+
+  <!-- DRAWER: ELENCO -->
+  <aside class="drawer" id="drawer-elenco">
+    <div class="drawer-topo">
+      <h3>Elenco &amp; relações</h3>
+      <button class="btn-icone" onclick="fecharDrawers()">✕</button>
+    </div>
+    <div class="drawer-corpo">
+      <div class="muted" style="margin-bottom:12px; font-size:0.82rem;">Toque em um participante para abrir os detalhes na hora.</div>
+      <div id="lista-elenco-gaveta"></div>
+    </div>
+  </aside>
+
+  <!-- DRAWER: PULSE -->
+  <aside class="drawer" id="drawer-pulse">
+    <div class="drawer-topo">
+      <h3>Pulse — reações do público</h3>
+      <div style="display:flex; gap:8px;">
+        <button class="btn-sec" style="padding:7px 14px; font-size:0.8rem;" id="btn-atualizar-pulse" onclick="atualizarPulse()">↻ Atualizar</button>
+        <button class="btn-icone" onclick="fecharDrawers()">✕</button>
+      </div>
+    </div>
+    <div class="drawer-corpo">
+      <div id="feed-pulse-lista" class="feed-pulse"></div>
+    </div>
+  </aside>
+
+  <script>
+    // ===== IDs e chave de API (por aparelho) =====
+    function obterPlayerIdLocal() {
+      let pid = localStorage.getItem("reality_rpg_player_id");
+      if (!pid) {
+        pid = "plr_" + Math.random().toString(36).slice(2, 10) + "_" + Date.now().toString(36);
+        localStorage.setItem("reality_rpg_player_id", pid);
+      }
+      return pid;
+    }
+
+    function obterChaveGeminiLocal() {
+      return localStorage.getItem("reality_rpg_gemini_key") || "";
+    }
+
+    async function apiFetch(url, options = {}) {
+      const headers = Object.assign(
+        {
+          "Content-Type": "application/json",
+          "X-Player-Id": obterPlayerIdLocal(),
+          "X-Gemini-Key": obterChaveGeminiLocal(),
+        },
+        options.headers || {}
+      );
+      return fetch(url, Object.assign({}, options, { headers }));
+    }
+
+    // ===== Estado =====
+    let meta = null;
+    let fichaCriacao = {};
+    let elencoCriacao = [];
+    let aumentosPendentes = {};
+    let alvoSelecionado = "";
+    let participanteDetalheId = null;
+    let drawerAtivo = null;
+    let atualizandoPulse = false;
+    let enviandoAcao = false;
+    let modoConfessionario = false;
+    let chatRenderizado = 0;
+    let pulseAssinatura = "";
+    let largurasAnteriores = {};
+
+    // ===== Utilitários =====
+    let avisoTimer = null;
+    let avisoTimerSair = null;
+    function mostrarAviso(msg) {
+      const el = document.getElementById("aviso-geral");
+      clearTimeout(avisoTimer);
+      clearTimeout(avisoTimerSair);
+      el.classList.remove("saindo");
+      el.textContent = msg || "";
+      if (msg) {
+        el.style.animation = "none";
+        void el.offsetWidth;
+        el.style.animation = "";
+        avisoTimer = setTimeout(() => {
+          el.classList.add("saindo");
+          avisoTimerSair = setTimeout(() => {
+            el.textContent = "";
+            el.classList.remove("saindo");
+          }, 360);
+        }, 3200);
+      }
+    }
+
+    function esc(texto) {
+      return String(texto ?? "").replace(/[&<>"']/g, (c) => ({
+        "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;",
+      }[c]));
+    }
+
+    function escAttr(texto) {
+      return esc(texto);
+    }
+
+    function metricaEstavel(texto, min, max) {
+      let h = 2166136261;
+      const s = String(texto);
+      for (let i = 0; i < s.length; i++) {
+        h ^= s.charCodeAt(i);
+        h = Math.imul(h, 16777619);
+      }
+      return min + (Math.abs(h) % (max - min + 1));
+    }
+
+    function formatCurtidas(texto) {
+      const bruto = String(texto || "").trim();
+      const m = bruto.match(/^(\d+),(\d{1,3})$/);
+      if (m) return `${m[1]},${m[2][0]} mil`;
+      return bruto || "—";
+    }
+
+    function iniciais(nome) {
+      const partes = String(nome || "?").trim().split(/\s+/);
+      return ((partes[0]?.[0] || "?") + (partes[1]?.[0] || "")).toUpperCase();
+    }
+
+    function corAvatar(nome) {
+      let hash = 0;
+      const s = String(nome || "?");
+      for (let i = 0; i < s.length; i++) hash = (hash * 31 + s.charCodeAt(i)) % 360;
+      return `linear-gradient(135deg, hsl(${hash}, 72%, 58%), hsl(${(hash + 45) % 360}, 72%, 46%))`;
+    }
+
+    // ===== Indicador "narrador escrevendo" =====
+    function definirDigitando(mostrar) {
+      const hist = document.getElementById("historico-cena");
+      let el = document.getElementById("digitando");
+      if (mostrar) {
+        if (!el) {
+          el = document.createElement("div");
+          el.id = "digitando";
+          el.className = "msg-linha";
+          el.innerHTML = `
+            <div class="avatar pequeno narrador">✦</div>
+            <div class="balao narracao digitando-balao">
+              <span class="ponto"></span><span class="ponto"></span><span class="ponto"></span>
+            </div>
+          `;
+        }
+        hist.appendChild(el);
+        hist.scrollTop = hist.scrollHeight;
+      } else if (el) {
+        el.remove();
+      }
+    }
+
+    // ===== Menu e drawers =====
+    function alternarMenu() {
+      document.getElementById("menu-config").classList.toggle("aberto");
+    }
+
+    function fecharMenu() {
+      document.getElementById("menu-config").classList.remove("aberto");
+    }
+
+    document.addEventListener("click", (e) => {
+      if (!e.target.closest(".acoes-topo")) fecharMenu();
+    });
+
+    function abrirDrawer(qual) {
+      fecharDrawers();
+      drawerAtivo = qual;
+      document.getElementById("drawer-overlay").classList.add("aberto");
+      document.getElementById(`drawer-${qual}`).classList.add("aberto");
+      const pill = document.getElementById(`pill-${qual}`);
+      if (pill) pill.classList.add("ativo");
+      if (qual === "pulse" && !(meta?.estado?.tweets_publico || []).length) atualizarPulse();
+    }
+
+    function fecharDrawers() {
+      drawerAtivo = null;
+      document.getElementById("drawer-overlay").classList.remove("aberto");
+      ["ficha", "elenco", "pulse"].forEach((q) => {
+        document.getElementById(`drawer-${q}`).classList.remove("aberto");
+        const pill = document.getElementById(`pill-${q}`);
+        if (pill) pill.classList.remove("ativo");
+      });
+    }
+
+    function cliqueBrand() {
+      if (meta?.iniciado) voltarInicio();
+      else mostrarApenasTela("inicio");
+    }
+
+    // ===== Navegação entre telas =====
+    function mostrarApenasTela(qual) {
+      document.getElementById("tela-inicio").style.display = qual === "inicio" ? "block" : "none";
+      document.getElementById("tela-criacao").style.display = qual === "criacao" ? "block" : "none";
+      const jogo = document.getElementById("tela-jogo");
+      jogo.classList.toggle("visivel", qual === "jogo");
+      document.getElementById("nav-jogo").classList.toggle("visivel", qual === "jogo");
+      if (qual !== "jogo") fecharDrawers();
+      window.scrollTo(0, 0);
+    }
+
+    // ===== API key =====
+    async function salvarApiKey() {
+      const chave = document.getElementById("input-api-key").value.trim();
+      localStorage.setItem("reality_rpg_gemini_key", chave);
+      const r = await apiFetch("/api/configurar-api", {
+        method: "POST",
+        body: JSON.stringify({ api_key: chave }),
+      });
+      const d = await r.json();
+      atualizarStatusApi(d.tem_chave_api);
+      mostrarAviso(d.tem_chave_api ? "Chave Gemini salva neste aparelho!" : "Chave removida • modo local ativo.");
+    }
+
+    function atualizarStatusApi(ativa) {
+      const el = document.getElementById("status-api");
+      el.textContent = ativa ? "Gemini API ativa — narração por IA" : "Modo local ativo (narração offline)";
+      el.style.color = ativa ? "#3ddc97" : "";
+    }
+
+    // ===== Pulse =====
+    function renderPulseFeed(posts) {
+      const div = document.getElementById("feed-pulse-lista");
+      div.innerHTML = "";
+      if (!posts || posts.length === 0) {
+        pulseAssinatura = "";
+        div.innerHTML = `<div class="muted">Nenhum post no Pulse ainda. Clique em "Atualizar" para gerar reações na hora.</div>`;
+        return;
+      }
+
+      const assinatura = posts.length + "|" + String(posts[0]?.texto || "").slice(0, 50) + "|" + String(posts[posts.length - 1]?.texto || "").slice(0, 50);
+      const mudou = assinatura !== pulseAssinatura;
+      pulseAssinatura = assinatura;
+
+      posts.forEach((tw, idx) => {
+        const card = document.createElement("div");
+        card.className = "post-card";
+        if (mudou) {
+          card.classList.add("animar");
+          card.style.animationDelay = `${Math.min(idx * 70, 500)}ms`;
+        }
+        card.innerHTML = `
+          <div class="post-topo">
+            <div>
+              <strong>${esc(tw.autor) || "Comentário"}</strong>
+              <span class="post-handle">${esc(tw.handle) || "@pulse"}</span>
+            </div>
+            <span class="post-tag">${esc(tw.tag) || "#PulseReality"}</span>
+          </div>
+          ${tw.personalidade_comentarista ? `<div class="muted" style="font-size:0.76rem;">Perfil: ${esc(tw.personalidade_comentarista)}</div>` : ""}
+          <div class="post-texto">${esc(tw.texto)}</div>
+          <div class="post-rodape">
+            <span>💬 ${metricaEstavel((tw.handle || "") + (tw.texto || ""), 12, 480)}</span>
+            <span>🔁 ${esc(tw.reposts) || "120"}</span>
+            <span>❤️ ${esc(formatCurtidas(tw.curtidas))}</span>
+          </div>
+        `;
+        div.appendChild(card);
+      });
+    }
+
+    async function atualizarPulse() {
+      if (atualizandoPulse) return;
+      atualizandoPulse = true;
+      const btn = document.getElementById("btn-atualizar-pulse");
+      if (btn) btn.disabled = true;
+
+      try {
+        const r = await apiFetch("/api/pulse", {
+          method: "POST",
+          body: JSON.stringify({ quantidade: 6 }),
+        });
+        const d = await r.json();
+        if (!d.ok) {
+          mostrarAviso(d.erro || "Não foi possível atualizar o Pulse.");
+          return;
+        }
+        renderPacote(d.pacote);
+        mostrarAviso("Feed do Pulse atualizado!");
+      } catch (err) {
+        mostrarAviso("Erro ao atualizar o Pulse.");
+      } finally {
+        atualizandoPulse = false;
+        if (btn) btn.disabled = false;
+      }
+    }
+
+    // ===== Tela inicial / saves =====
+    function renderSavesInicio(saves) {
+      const div = document.getElementById("lista-saves-inicio");
+      div.innerHTML = "";
+      if (!saves || saves.length === 0) {
+        div.innerHTML = `<div class="muted" style="grid-column:1/-1; padding:34px; text-align:center;">Nenhum save neste aparelho ainda. Clique em "+ Nova temporada" acima para começar.</div>`;
+        return;
+      }
+      saves.forEach((s, idx) => {
+        const card = document.createElement("div");
+        card.className = "save-card";
+        card.style.animationDelay = `${Math.min(idx * 80, 400)}ms`;
+        card.innerHTML = `
+          <div class="save-topo">
+            <div class="avatar" style="background:${corAvatar(s.nome_personagem)}">${esc(iniciais(s.nome_personagem))}</div>
+            <div class="save-info">
+              <strong>${esc(s.nome_personagem)}</strong>
+              <div class="muted">${esc(s.idade)} anos • ${esc(s.profissao)}</div>
+              <div class="muted" style="margin-top:3px; font-size:0.8rem;">Sem. ${esc(s.semana)} • Dia ${esc(s.dia)}${s.etapa_atual ? ` • ${esc(s.etapa_atual)}` : ""} • Term. ${s.termometro > 0 ? "+" : ""}${esc(s.termometro)}</div>
+            </div>
+          </div>
+          <div class="save-acoes">
+            <button class="btn-primario btn-continuar" style="flex:1; padding:9px 16px; font-size:0.86rem;">Continuar</button>
+            <button class="btn-perigo btn-apagar">Apagar</button>
+          </div>
+        `;
+        card.querySelector(".btn-continuar").onclick = () => carregarSave(s.save_id);
+        card.querySelector(".btn-apagar").onclick = () => apagarSave(s.save_id, s.nome_personagem);
+        div.appendChild(card);
+      });
+    }
+
+    // ===== Criação =====
+    async function abrirTelaCriacao() {
+      mostrarAviso("");
+      fichaCriacao = {};
+      mostrarApenasTela("criacao");
+      renderCriacao();
+      await sortearElencoCriacao();
+    }
+
+    async function sortearElencoCriacao() {
+      const div = document.getElementById("lista-elenco-criacao");
+      div.innerHTML = `<div class="muted">Sorteando elenco...</div>`;
+      try {
+        const r = await apiFetch("/api/gerar-elenco", {
+          method: "POST",
+          body: JSON.stringify({ quantidade: 6 }),
+        });
+        const d = await r.json();
+        if (d.erro) mostrarAviso(d.erro);
+        elencoCriacao = d.elenco || [];
+      } catch (err) {
+        elencoCriacao = [];
+        mostrarAviso("Não foi possível gerar o elenco. Verifique se o servidor está rodando.");
+      }
+      renderElencoCriacao();
+    }
+
+    function renderElencoCriacao() {
+      const div = document.getElementById("lista-elenco-criacao");
+      div.innerHTML = "";
+      elencoCriacao.forEach((p, idx) => {
+        const card = document.createElement("div");
+        card.className = "card-elenco-criacao";
+        card.style.animationDelay = `${Math.min(idx * 60, 360)}ms`;
+        card.innerHTML = `
+          <div style="display:flex; gap:10px; align-items:center; margin-bottom:8px;">
+            <div class="avatar pequeno" style="background:${corAvatar(p.nome)}">${esc(iniciais(p.nome))}</div>
+            <div style="display:flex; gap:8px; flex-wrap:wrap; flex:1;">
+              <input class="elc-nome" style="flex:1; min-width:110px;" placeholder="Nome" />
+              <input class="elc-idade" type="number" style="width:70px;" />
+              <input class="elc-profissao" style="flex:1; min-width:120px;" placeholder="Profissão" />
+            </div>
+          </div>
+          <div class="campo" style="margin-bottom:0;">
+            <label>Personalidade</label>
+            <textarea class="elc-pers" rows="2"></textarea>
+          </div>
+        `;
+        const inpNome = card.querySelector(".elc-nome");
+        const inpIdade = card.querySelector(".elc-idade");
+        const inpProf = card.querySelector(".elc-profissao");
+        const taPers = card.querySelector(".elc-pers");
+        inpNome.value = p.nome || "";
+        inpIdade.value = p.idade || 24;
+        inpProf.value = p.profissao || "";
+        taPers.value = p.personalidade || "";
+        inpNome.onchange = () => (elencoCriacao[idx].nome = inpNome.value);
+        inpIdade.onchange = () => (elencoCriacao[idx].idade = parseInt(inpIdade.value || 24));
+        inpProf.onchange = () => (elencoCriacao[idx].profissao = inpProf.value);
+        taPers.onchange = () => (elencoCriacao[idx].personalidade = taPers.value);
+        div.appendChild(card);
+      });
+    }
+
+    function renderCriacao() {
+      const div = document.getElementById("lista-atributos-criacao");
+      div.innerHTML = "";
+      let totalUsado = 0;
+
+      meta.atributos_padrao.forEach((atr, idx) => {
+        if (fichaCriacao[atr] === undefined) fichaCriacao[atr] = meta.min_inicial;
+        totalUsado += fichaCriacao[atr];
+
+        const linha = document.createElement("div");
+        linha.className = "atr-linha";
+        linha.innerHTML = `
+          <span>${esc(atr)}</span>
+          <div class="atr-controles">
+            <button class="btn-ponto" data-atr="${escAttr(atr)}" data-delta="-1">−</button>
+            <span class="atr-valor">${fichaCriacao[atr]}</span>
+            <button class="btn-ponto" data-atr="${escAttr(atr)}" data-delta="1">+</button>
+          </div>
+        `;
+        linha.querySelectorAll(".btn-ponto").forEach((b) => {
+          b.onclick = () => alterarPontoCriacao(b.dataset.atr, parseInt(b.dataset.delta));
+        });
+        div.appendChild(linha);
+      });
+
+      const pr = document.getElementById("pontos-restantes");
+      pr.textContent = meta.pontos_iniciais - totalUsado;
+    }
+
+    function alterarPontoCriacao(atr, delta) {
+      const atual = fichaCriacao[atr];
+      const novo = atual + delta;
+      if (novo < meta.min_inicial || novo > meta.max_inicial) return;
+      const totalAtual = Object.values(fichaCriacao).reduce((a, b) => a + b, 0);
+      if (delta > 0 && totalAtual >= meta.pontos_iniciais) return;
+      fichaCriacao[atr] = novo;
+      renderCriacao();
+    }
+
+    async function iniciarTemporada() {
+      mostrarAviso("Entrando na casa...");
+      const payload = {
+        personagem: {
+          nome: document.getElementById("p-nome").value,
+          idade: document.getElementById("p-idade").value,
+          profissao: document.getElementById("p-profissao").value,
+          cidade: document.getElementById("p-cidade").value,
+          estilo_jogo: document.getElementById("p-estilo").value,
+          segredo: document.getElementById("p-segredo").value,
+          ficha: fichaCriacao,
+        },
+        elenco: elencoCriacao,
+      };
+
+      try {
+        const r = await apiFetch("/api/iniciar-temporada", {
+          method: "POST",
+          body: JSON.stringify(payload),
+        });
+        const d = await r.json();
+        mostrarAviso("");
+        if (!d.ok) { mostrarAviso(d.erro || "Não foi possível iniciar a temporada."); return; }
+        alvoSelecionado = "";
+        participanteDetalheId = null;
+        chatRenderizado = 0;
+        pulseAssinatura = "";
+        largurasAnteriores = {};
+        renderPacote(d.pacote);
+      } catch (err) {
+        mostrarAviso("Erro de conexão ao iniciar a temporada. Tente novamente.");
+      }
+    }
+
+    // ===== Detalhe do participante (expansão inline) =====
+    function htmlDetalheParticipante(part) {
+      const rep = part.reputacao || 0;
+      const mems = part.memorias_individuais || [];
+      const memsHtml = mems.length > 0
+        ? mems.slice(-5).map((m) => `<div class="muted" style="margin-bottom:3px;">• ${esc(m)}</div>`).join("")
+        : `<div class="muted">Ainda sem memórias marcantes registradas.</div>`;
+
+      return `
+        <div style="font-size:0.86rem; margin-bottom:10px;">
+          <strong>Reputação:</strong> ${rep > 0 ? "+" : ""}${esc(rep)} (${esc(part.reputacao_rotulo) || "Neutro(a)"})
+        </div>
+
+        <div class="campo">
+          <label>Personalidade (como ele(a) age nas cenas)</label>
+          <textarea class="det-pers" rows="3">${esc(part.personalidade || "")}</textarea>
+        </div>
+        <div class="campo">
+          <label>Tipo ideal de romance</label>
+          <input class="det-tipo" value="${escAttr(part.tipo_ideal || "")}" />
+        </div>
+        <div class="campo">
+          <label>Segredo</label>
+          <input class="det-segredo" value="${escAttr(part.segredo || "")}" />
+        </div>
+
+        <div style="margin-bottom:12px; padding-top:6px; border-top:1px solid var(--border);">
+          <strong style="font-size:0.84rem;">Memórias recentes</strong>
+          <div style="margin-top:4px;">${memsHtml}</div>
+        </div>
+
+        <div style="display:flex; gap:8px; flex-wrap:wrap;">
+          <button class="btn-primario det-salvar" style="padding:8px 16px; font-size:0.84rem;">Salvar personalidade</button>
+          ${part.ativo !== false ? `<button class="btn-sec det-focar" style="padding:8px 16px; font-size:0.84rem;">Focar nas ações</button>` : ""}
+        </div>
+      `;
+    }
+
+    function ligarDetalheParticipante(container, part) {
+      container.querySelector(".det-salvar").onclick = async () => {
+        const payload = {
+          id: part.id,
+          personalidade: container.querySelector(".det-pers").value,
+          tipo_ideal: container.querySelector(".det-tipo").value,
+          segredo: container.querySelector(".det-segredo").value,
+        };
+        const r = await apiFetch("/api/editar-participante", {
+          method: "POST",
+          body: JSON.stringify(payload),
+        });
+        const d = await r.json();
+        if (!d.ok) { mostrarAviso(d.erro || "Não foi possível salvar."); return; }
+        renderPacote(d.pacote);
+        mostrarAviso(`Personalidade de ${d.participante.nome} atualizada!`);
+      };
+      const btnFocar = container.querySelector(".det-focar");
+      if (btnFocar) btnFocar.onclick = () => focarParticipante(part.nome);
+    }
+
+    function focarParticipante(nome) {
+      alvoSelecionado = nome;
+      fecharDrawers();
+      const sel = document.getElementById("select-alvo");
+      if (sel) sel.value = nome;
+      renderPacote(meta);
+    }
+
+    // ===== Render principal =====
+    function renderPacote(pacote) {
+      meta = pacote;
+      atualizarStatusApi(pacote.tem_chave_api);
+
+      if (!pacote.iniciado) {
+        mostrarApenasTela("inicio");
+        renderSavesInicio(pacote.saves || []);
+        return;
+      }
+
+      mostrarApenasTela("jogo");
+
+      const est = pacote.estado;
+      const p = est.personagem;
+      const t = est.temporada;
+
+      // Barra de status
+      const avatarStatus = document.getElementById("status-avatar");
+      avatarStatus.style.background = corAvatar(p.nome);
+      avatarStatus.textContent = iniciais(p.nome);
+      document.getElementById("j-nome").textContent = p.nome;
+      document.getElementById("j-ciclo").textContent =
+        `Semana ${t.semana}, Dia ${t.dia} — ${t.etapa_atual}` +
+        (t.lider ? ` • Líder: ${t.lider}` : "") +
+        (t.anjo ? ` • Anjo: ${t.anjo}` : "");
+
+      const term = p.termometro_publico;
+      const pct = ((term + 100) / 200) * 100;
+      document.getElementById("term-valor").textContent = (term > 0 ? "+" : "") + term;
+      document.getElementById("term-marcador").style.left = `${pct}%`;
+
+      // Drawer ficha
+      document.getElementById("f-avatar").style.background = corAvatar(p.nome);
+      document.getElementById("f-avatar").textContent = iniciais(p.nome);
+      document.getElementById("f-nome").textContent = p.nome;
+      document.getElementById("f-info").textContent = `${p.idade} anos • ${p.profissao}${p.cidade ? " • " + p.cidade : ""} • ${p.estilo_jogo}`;
+      document.getElementById("term-valor-drawer").textContent = (term > 0 ? "+" : "") + term;
+      document.getElementById("term-faixa").textContent = pacote.classificacao_termometro.faixa;
+      document.getElementById("term-marcador-drawer").style.left = `${pct}%`;
+
+      document.getElementById("pe-disponiveis").textContent = p.pontos_evolucao;
+      const fichaDiv = document.getElementById("lista-ficha-jogo");
+      fichaDiv.innerHTML = "";
+      let temAumento = false;
+
+      pacote.atributos_padrao.forEach((atr, idx) => {
+        const base = p.ficha[atr];
+        const pend = aumentosPendentes[atr] || 0;
+        if (pend > 0) temAumento = true;
+
+        const podeSomar = p.pontos_evolucao > 0 && (base + pend) < pacote.max_atributo;
+        const linha = document.createElement("div");
+        linha.className = "atr-linha";
+        linha.innerHTML = `
+          <span>${esc(atr)}</span>
+          <div class="atr-controles">
+            <strong style="color:var(--dourado-2);">${base + pend}</strong>
+            ${p.pontos_evolucao > 0 ? `
+              <button class="btn-ponto" data-atr="${escAttr(atr)}" data-delta="-1">−</button>
+              <button class="btn-ponto" data-atr="${escAttr(atr)}" data-delta="1" ${podeSomar ? "" : "disabled"}>+</button>
+            ` : ""}
+          </div>
+        `;
+        linha.querySelectorAll(".btn-ponto").forEach((b) => {
+          b.onclick = () => somarEvolucao(b.dataset.atr, parseInt(b.dataset.delta));
+        });
+        fichaDiv.appendChild(linha);
+      });
+      document.getElementById("btn-aplicar-pe").style.display = temAumento ? "block" : "none";
+
+      const marcasDiv = document.getElementById("lista-marcas");
+      const marcas = p.marcas || [];
+      if (marcas.length === 0) {
+        marcasDiv.innerHTML = `<span class="muted">Nenhuma marca registrada ainda.</span>`;
+      } else {
+        marcasDiv.innerHTML = marcas
+          .map(
+            (m) => `
+            <div class="marca-item ${m.tipo === "negativa" ? "negativa" : ""}">
+              <strong>${esc(m.titulo)}</strong> <span class="muted">(${esc(m.autor)})</span>
+              ${m.detalhe ? `<div class="muted">${esc(m.detalhe)}</div>` : ""}
+            </div>
+          `
+          )
+          .join("");
+      }
+
+      // Selects do composer
+      const selComodo = document.getElementById("select-comodo");
+      selComodo.innerHTML = "";
+      pacote.comodOS.forEach((c) => {
+        const opt = document.createElement("option");
+        opt.value = c;
+        opt.textContent = `📍 ${c}`;
+        if (c === t.comodo_atual) opt.selected = true;
+        selComodo.appendChild(opt);
+      });
+
+      const selAtr = document.getElementById("select-atributo-teste");
+      const atrAnterior = selAtr.value;
+      selAtr.innerHTML = `<option value="">🎲 Sem teste</option>`;
+      pacote.atributos_padrao.forEach((atr) => {
+        const opt = document.createElement("option");
+        opt.value = atr;
+        opt.textContent = `🎲 ${atr} (${p.ficha[atr]})`;
+        if (atr === atrAnterior) opt.selected = true;
+        selAtr.appendChild(opt);
+      });
+
+      const selAlvo = document.getElementById("select-alvo");
+      selAlvo.innerHTML = `<option value="">🎯 Ambiente</option>`;
+      const elencoGaveta = document.getElementById("lista-elenco-gaveta");
+      elencoGaveta.innerHTML = "";
+
+      const nomesRenderizados = new Set();
+      (est.elenco || []).forEach((part, idx) => {
+        if (nomesRenderizados.has(part.nome)) return;
+        nomesRenderizados.add(part.nome);
+
+        const ativo = part.ativo !== false;
+        if (ativo) {
+          const opt = document.createElement("option");
+          opt.value = part.nome;
+          opt.textContent = `🎯 ${part.nome}`;
+          if (part.nome === alvoSelecionado) opt.selected = true;
+          selAlvo.appendChild(opt);
+        }
+
+        const rep = part.reputacao || 0;
+        const expandido = part.id === participanteDetalheId;
+        const chaveBarras = String(part.id);
+        const valorBarras = `${part.alianca}:${part.romance}`;
+        const mudarBarras = largurasAnteriores[chaveBarras] !== valorBarras;
+        largurasAnteriores[chaveBarras] = valorBarras;
+        const card = document.createElement("div");
+        card.className = "participante-card" + (expandido ? " expandido" : "");
+        card.innerHTML = `
+          <div class="pc-topo" style="cursor:pointer;">
+            <div class="avatar pequeno" style="background:${corAvatar(part.nome)}; ${ativo ? "" : "filter:grayscale(1); opacity:0.6;"}">${esc(iniciais(part.nome))}</div>
+            <div style="flex:1; min-width:0;">
+              <div style="display:flex; justify-content:space-between; align-items:center; gap:6px;">
+                <strong>${esc(part.nome)}</strong>
+                <span class="badge-status ${ativo ? "ativo" : ""}">${ativo ? "Na casa" : "Eliminado(a)"}</span>
+              </div>
+              <div class="muted" style="margin-top:2px; font-size:0.8rem;">
+                ${esc(part.idade)} anos • ${esc(part.profissao)} • Grupo ${esc(part.grupo)}
+              </div>
+            </div>
+            <span class="pc-seta">${expandido ? "▲" : "▼"}</span>
+          </div>
+          <div class="pc-resumo">
+            <span>Rep. ${rep > 0 ? "+" : ""}${esc(rep)} • ${esc(part.reputacao_rotulo) || "Neutro(a)"}</span>
+          </div>
+          <div style="font-size:0.78rem; margin-top:8px;">Aliança com você: ${esc(part.alianca)}%</div>
+          <div class="barra-mini"><div class="barra-alianca ${mudarBarras ? "animar-largura" : ""}" data-largura="${esc(part.alianca)}" style="width:${mudarBarras ? "0" : esc(part.alianca)}%;"></div></div>
+          <div style="font-size:0.78rem; margin-top:5px;">Romance com você: ${esc(part.romance)}%</div>
+          <div class="barra-mini"><div class="barra-romance ${mudarBarras ? "animar-largura" : ""}" data-largura="${esc(part.romance)}" style="width:${mudarBarras ? "0" : esc(part.romance)}%;"></div></div>
+        `;
+        card.querySelector(".pc-topo").onclick = () => {
+          participanteDetalheId = expandido ? null : part.id;
+          renderPacote(meta);
+        };
+        elencoGaveta.appendChild(card);
+
+        if (expandido) {
+          const det = document.createElement("div");
+          det.className = "det-participante";
+          det.innerHTML = htmlDetalheParticipante(part);
+          elencoGaveta.appendChild(det);
+          ligarDetalheParticipante(det, part);
+          setTimeout(() => det.scrollIntoView({ block: "nearest", behavior: "smooth" }), 40);
+        }
+      });
+
+      // Anima só as barras cujo valor mudou
+      setTimeout(() => {
+        elencoGaveta.querySelectorAll(".animar-largura").forEach((bar) => {
+          bar.style.width = `${bar.dataset.largura}%`;
+          bar.classList.remove("animar-largura");
+        });
+      }, 40);
+
+      renderPulseFeed(est.tweets_publico || []);
+
+      // Chat — só a mensagem mais nova anima quando chega conteúdo novo
+      const histDiv = document.getElementById("historico-cena");
+      histDiv.innerHTML = "";
+      const hist = est.historico_cena;
+      const temNovaMsg = hist.length > chatRenderizado;
+      hist.forEach((item, i) => {
+        const detalhe = item.detalhe ? `<span class="detalhe">${esc(item.detalhe)}</span>` : "";
+        let linha;
+        if (item.tipo === "jogadora") {
+          linha = document.createElement("div");
+          linha.className = "msg-linha voce";
+          linha.innerHTML = `
+            <div class="avatar pequeno" style="background:${corAvatar(p.nome)}">${esc(iniciais(p.nome))}</div>
+            <div class="balao voce"><div>${esc(item.texto)}</div>${detalhe}</div>
+          `;
+        } else if (item.tipo === "narracao") {
+          linha = document.createElement("div");
+          linha.className = "msg-linha";
+          linha.innerHTML = `
+            <div class="avatar pequeno narrador">✦</div>
+            <div class="balao narracao"><div>${esc(item.texto)}</div>${detalhe}</div>
+          `;
+        } else if (item.tipo === "confessionario") {
+          linha = document.createElement("div");
+          linha.className = "msg-linha";
+          linha.innerHTML = `
+            <div class="avatar pequeno confessor">🎙</div>
+            <div class="balao confessionario"><div>${esc(item.texto)}</div>${detalhe}</div>
+          `;
+        } else {
+          linha = document.createElement("div");
+          linha.className = "msg-sistema";
+          linha.innerHTML = `${esc(item.texto)}${detalhe}`;
+        }
+        if (temNovaMsg && i === hist.length - 1) linha.classList.add("animar");
+        histDiv.appendChild(linha);
+      });
+      chatRenderizado = hist.length;
+      histDiv.scrollTop = histDiv.scrollHeight;
+    }
+
+    // ===== Evolução =====
+    function somarEvolucao(atr, delta) {
+      const peTotal = meta.estado.personagem.pontos_evolucao;
+      const usadoAtual = Object.values(aumentosPendentes).reduce((a, b) => a + b, 0);
+      const atualAtr = aumentosPendentes[atr] || 0;
+      const baseAtr = meta.estado.personagem.ficha[atr];
+
+      if (delta < 0 && atualAtr > 0) {
+        aumentosPendentes[atr] = atualAtr - 1;
+      } else if (delta > 0 && usadoAtual < peTotal && (baseAtr + atualAtr) < meta.max_atributo) {
+        aumentosPendentes[atr] = atualAtr + 1;
+      }
+      renderPacote(meta);
+    }
+
+    async function aplicarEvolucao() {
+      const r = await apiFetch("/api/evoluir-atributos", {
+        method: "POST",
+        body: JSON.stringify({ aumentos: aumentosPendentes }),
+      });
+      const d = await r.json();
+      if (!d.ok) { mostrarAviso(d.erro); return; }
+      aumentosPendentes = {};
+      renderPacote(d.pacote);
+      mostrarAviso("Pontos de evolução aplicados!");
+    }
+
+    // ===== Cena =====
+    async function mudarComodo() {
+      const comodo = document.getElementById("select-comodo").value;
+      const r = await apiFetch("/api/mudar-comodo", {
+        method: "POST",
+        body: JSON.stringify({ comodo }),
+      });
+      const d = await r.json();
+      if (d.ok) renderPacote(d.pacote);
+    }
+
+    function alternarConfessionario() {
+      modoConfessionario = !modoConfessionario;
+      document.getElementById("btn-confessionario").classList.toggle("ativo", modoConfessionario);
+      document.getElementById("composer-caixa").classList.toggle("confess", modoConfessionario);
+      document.getElementById("input-acao").classList.toggle("verde", modoConfessionario);
+      document.getElementById("input-acao").placeholder = modoConfessionario
+        ? "Fale direto com o público no Confessionário... (Ctrl + Enter para enviar)"
+        : "Escreva o que sua personagem faz, sente, olha ou fala... (Ctrl + Enter para enviar)";
+      document.getElementById("input-acao").focus();
+    }
+
+    async function enviarAcao() {
+      if (enviandoAcao) return;
+      if (modoConfessionario) { await falarConfessionario(); return; }
+
+      const input = document.getElementById("input-acao");
+      const btnEnviar = document.getElementById("btn-enviar");
+      const acao = input.value.trim();
+      if (!acao) return;
+      enviandoAcao = true;
+      btnEnviar.disabled = true;
+      input.value = "";
+      mostrarAviso("Escrevendo cena...");
+      definirDigitando(true);
+
+      const alvo = document.getElementById("select-alvo").value || alvoSelecionado || null;
+      const atrTeste = document.getElementById("select-atributo-teste").value || null;
+
+      try {
+        const r = await apiFetch("/api/acao", {
+          method: "POST",
+          body: JSON.stringify({ acao, alvo, atributo_teste: atrTeste }),
+        });
+        const d = await r.json();
+        mostrarAviso("");
+        definirDigitando(false);
+        if (!d.ok) {
+          input.value = acao;
+          mostrarAviso(d.erro || "Não foi possível enviar a cena.");
+          return;
+        }
+
+        renderPacote(d.pacote);
+        const sugDiv = document.getElementById("sugestoes-rapidas");
+        sugDiv.innerHTML = "";
+        (d.sugestoes || []).forEach((s) => {
+          const b = document.createElement("button");
+          b.className = "chip";
+          b.textContent = s;
+          b.onclick = () => {
+            document.getElementById("input-acao").value = s.replace(/^\[[^\]]+\]\s*/, "");
+            enviarAcao();
+          };
+          sugDiv.appendChild(b);
+        });
+      } catch (err) {
+        definirDigitando(false);
+        input.value = acao;
+        mostrarAviso("Erro de conexão. Sua ação foi devolvida para a caixa de texto.");
+      } finally {
+        enviandoAcao = false;
+        btnEnviar.disabled = false;
+      }
+    }
+
+    async function falarConfessionario() {
+      const input = document.getElementById("input-acao");
+      const fala = input.value.trim();
+      if (!fala) { mostrarAviso("Escreva sua fala para o Confessionário."); return; }
+      input.value = "";
+      definirDigitando(true);
+      try {
+        const r = await apiFetch("/api/confessionario", {
+          method: "POST",
+          body: JSON.stringify({ fala }),
+        });
+        const d = await r.json();
+        definirDigitando(false);
+        if (d.ok) {
+          if (modoConfessionario) alternarConfessionario();
+          renderPacote(d.pacote);
+        } else {
+          mostrarAviso(d.erro || "Não foi possível falar no Confessionário.");
+        }
+      } catch (err) {
+        definirDigitando(false);
+        mostrarAviso("Erro de conexão ao falar no Confessionário.");
+      }
+    }
+
+    async function turnoAutonomo() {
+      mostrarAviso("Observando o movimento autônomo da casa...");
+      definirDigitando(true);
+      try {
+        const r = await apiFetch("/api/turno-autonomo", { method: "POST" });
+        const d = await r.json();
+        mostrarAviso("");
+        definirDigitando(false);
+        if (d.ok) renderPacote(d.pacote);
+      } catch (err) {
+        definirDigitando(false);
+        mostrarAviso("Erro de conexão na rodada autônoma.");
+      }
+    }
+
+    async function avancarEtapa() {
+      const r = await apiFetch("/api/avancar-etapa", { method: "POST" });
+      const d = await r.json();
+      if (d.ok) renderPacote(d.pacote);
+    }
+
+    async function salvarManual() {
+      const r = await apiFetch("/api/salvar", {
+        method: "POST",
+        body: JSON.stringify({}),
+      });
+      const d = await r.json();
+      if (d.ok) {
+        renderPacote(d.pacote);
+        mostrarAviso("Progresso salvo!");
+      }
+    }
+
+    function baixarBackupSave() {
+      if (!meta || !meta.estado) return;
+      const nome = (meta.estado.personagem?.nome || "save").toLowerCase().replace(/\s+/g, "_");
+      const blob = new Blob([JSON.stringify(meta.estado, null, 2)], { type: "application/json" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = `backup_${nome}.json`;
+      a.click();
+      URL.revokeObjectURL(url);
+      mostrarAviso("Backup baixado! Guarde o arquivo para restaurar depois.");
+    }
+
+    async function importarSaveArquivo(event) {
+      const arq = event.target.files?.[0];
+      if (!arq) return;
+      try {
+        const texto = await arq.text();
+        const estado = JSON.parse(texto);
+        const r = await apiFetch("/api/importar-save", {
+          method: "POST",
+          body: JSON.stringify({ estado }),
+        });
+        const d = await r.json();
+        if (!d.ok) { mostrarAviso(d.erro); return; }
+        chatRenderizado = 0;
+        pulseAssinatura = "";
+        largurasAnteriores = {};
+        renderPacote(d.pacote);
+        mostrarAviso("Backup restaurado com sucesso!");
+      } catch (err) {
+        mostrarAviso("Arquivo de backup inválido.");
+      }
+    }
+
+    async function carregarSave(saveId) {
+      const r = await apiFetch("/api/carregar", {
+        method: "POST",
+        body: JSON.stringify({ save_id: saveId }),
+      });
+      const d = await r.json();
+      if (!d.ok) { mostrarAviso(d.erro); return; }
+      aumentosPendentes = {};
+      alvoSelecionado = "";
+      participanteDetalheId = null;
+      chatRenderizado = 0;
+      pulseAssinatura = "";
+      largurasAnteriores = {};
+      renderPacote(d.pacote);
+      mostrarAviso("Save carregado!");
+    }
+
+    async function apagarSave(saveId, nome) {
+      if (!confirm(`Apagar o save de "${nome}"?`)) return;
+      const r = await apiFetch("/api/apagar-save", {
+        method: "POST",
+        body: JSON.stringify({ save_id: saveId }),
+      });
+      const d = await r.json();
+      if (d.ok) {
+        renderPacote(d.pacote);
+        mostrarAviso(`Save de "${nome}" apagado.`);
+      }
+    }
+
+    async function voltarInicio() {
+      const r = await apiFetch("/api/voltar-inicio", { method: "POST" });
+      const d = await r.json();
+      if (d.ok) {
+        aumentosPendentes = {};
+        alvoSelecionado = "";
+        participanteDetalheId = null;
+        chatRenderizado = 0;
+        pulseAssinatura = "";
+        largurasAnteriores = {};
+        renderPacote(d.pacote);
+        mostrarAviso("Progresso salvo! Você voltou para a Tela Inicial.");
+      }
+    }
+
+    // ===== Init =====
+    (async function init() {
+      const chaveSalva = obterChaveGeminiLocal();
+      if (chaveSalva) {
+        document.getElementById("input-api-key").value = chaveSalva;
+      }
+      try {
+        const r = await apiFetch("/api/estado");
+        const d = await r.json();
+        renderPacote(d);
+      } catch (err) {
+        mostrarAviso("Não foi possível conectar ao servidor. Verifique se o jogo está aberto.");
+      }
+    })();
+
+    if ("serviceWorker" in navigator) {
+      window.addEventListener("load", () => {
+        navigator.serviceWorker.register("/static/sw.js").catch(() => {});
+      });
+    }
+  </script>
+</body>
+</html>
