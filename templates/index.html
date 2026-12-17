@@ -846,7 +846,7 @@
       .composer { padding: 10px 12px 14px; }
       .painel-criacao { padding: 20px 16px; border-radius: 20px; }
       .grid-criacao { gap: 18px; }
-      .barra-status { padding: 10px 14px; gap: 10px; }
+      .barra-status { padding: 10px 14px; gap: 10px; display: none; }
       .term-mini .barra { width: 80px; }
       .dropdown { width: min(290px, calc(100vw - 20px)); }
       #aviso-geral { top: 70px; max-width: 92vw; font-size: 0.84rem; }
@@ -1038,6 +1038,8 @@
           <span class="muted" id="f-info"></span>
         </div>
       </div>
+
+      <div id="f-ciclo" class="muted" style="margin:-6px 0 14px; font-size:0.85rem; line-height:1.5;"></div>
 
       <div style="margin-bottom:18px;">
         <div style="display:flex; justify-content:space-between;">
@@ -1649,11 +1651,13 @@
       avatarStatus.style.background = corAvatar(p.nome);
       avatarStatus.textContent = iniciais(p.nome);
       document.getElementById("j-nome").textContent = p.nome;
-      document.getElementById("j-ciclo").textContent =
+      const cicloTexto =
         `Semana ${t.semana}, Dia ${t.dia} — ${t.etapa_atual}` +
         (t.lider ? ` • 👑 Líder: ${t.lider}` : "") +
         (t.anjo ? ` • 😇 Anjo: ${t.anjo}` : "") +
         ((t.emparedados || []).length ? ` • 🔥 Paredão: ${t.emparedados.join(", ")}` : "");
+      document.getElementById("j-ciclo").textContent = cicloTexto;
+      document.getElementById("f-ciclo").textContent = cicloTexto;
 
       const term = p.termometro_publico;
       const pct = ((term + 100) / 200) * 100;
