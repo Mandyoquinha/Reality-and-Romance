@@ -468,7 +468,11 @@
     .card-elenco-criacao:hover { border-color: rgba(233, 185, 94, 0.35); transform: translateY(-2px); }
 
     /* ===== TELA DE JOGO (CHAT) ===== */
-    #tela-jogo { display: none; flex-direction: column; height: calc(100vh - 63px); }
+    #tela-jogo {
+      display: none; flex-direction: column;
+      height: calc(100vh - 63px);
+      height: calc(100dvh - 63px);
+    }
     #tela-jogo.visivel { display: flex; animation: jogoEntrar 0.5s ease both; }
     @keyframes jogoEntrar {
       from { opacity: 0; transform: scale(0.985); }
@@ -817,12 +821,46 @@
     .post-rodape span { transition: color 0.2s, transform 0.2s; }
     .post-rodape span:hover { color: var(--rosa); transform: scale(1.08); }
 
+    /* ===== AJUSTES PARA CELULAR ===== */
     @media (max-width: 640px) {
       .drawer { width: 100vw; }
-      .balao { max-width: 88%; }
-      .hero { padding: 30px 22px; }
+      .drawer-corpo { padding: 14px; }
+      .balao { max-width: 90%; padding: 12px 15px; font-size: 0.92rem; }
+      .msg-sistema { max-width: 94%; }
+      .hero { padding: 30px 22px; border-radius: 20px; }
       .hero h2 { font-size: 1.6rem; }
-      .brand { font-size: 0.95rem; }
+      .container { padding: 22px 14px; }
+      .brand { font-size: 0.85rem; }
+      .chat { padding: 18px 12px; gap: 14px; }
+      .composer { padding: 10px 12px 14px; }
+      .painel-criacao { padding: 20px 16px; border-radius: 20px; }
+      .grid-criacao { gap: 18px; }
+      .barra-status { padding: 10px 14px; gap: 10px; }
+      .term-mini .barra { width: 80px; }
+      .dropdown { width: min(290px, calc(100vw - 20px)); }
+      #aviso-geral { top: 70px; max-width: 92vw; font-size: 0.84rem; }
+      .linha-input { gap: 8px; }
+      .caixa-escrita { padding: 11px 14px; font-size: 0.94rem; }
+      .btn-enviar { width: 46px; height: 46px; font-size: 1.1rem; }
+      .post-card { padding: 12px 14px; }
+      .drawer-topo { padding: 14px 16px; }
+    }
+
+    @media (max-width: 420px) {
+      header { padding: 9px 10px; gap: 6px; }
+      .brand { font-size: 0.7rem; letter-spacing: 0.04em; }
+      .nav-jogo { gap: 5px; }
+      .pill-nav { padding: 5px 9px; font-size: 0.7rem; }
+      .acoes-topo { gap: 6px; }
+      .btn-icone { width: 34px; height: 34px; font-size: 0.92rem; }
+      #tela-jogo { height: calc(100dvh - 53px); }
+      .balao { max-width: 94%; }
+      .hero { padding: 24px 16px; }
+      .hero h2 { font-size: 1.4rem; }
+      .chip { padding: 6px 12px; font-size: 0.78rem; }
+      .contexto-linha select { padding: 6px 10px; font-size: 0.78rem; }
+      .dica { font-size: 0.72rem; }
+      .post-rodape { gap: 12px; }
     }
   </style>
 </head>
