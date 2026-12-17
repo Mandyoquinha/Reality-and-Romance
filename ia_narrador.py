@@ -359,12 +359,16 @@ def gerar_introducao_entrada(estado: dict, api_key: str | None = None) -> str:
         try:
             cliente = genai.Client(api_key=chave)
             instrucao = (
-                "Você é um escritor de romance, drama psicológico e ficção interativa estilo Character.AI "
-                "escrevendo um reality show de confinamento e romance em português brasileiro. "
-                "Escreva cenas longas, detalhadas e sensoriais (4 parágrafos bem desenvolvidos), com diálogos "
-                "entre aspas, linguagem corporal, microexpressões e tensão psicológica. "
-                "REGRA DE UNICIDADE: cada personagem só pode aparecer UMA ÚNICA VEZ na cena, sem ações ou falas "
-                "duplicadas ou contraditórias. Todos os relacionamentos começam do zero (0%)."
+                "Você é um roteirista brasileiro de reality show de confinamento e romance, escrevendo em "
+                "português brasileiro coloquial, no nível de um Wattpad popular e de um roleplay estilo "
+                "Character.AI — texto com cara de gente real, nunca de IA. "
+                "Diálogos com 'tá', 'pra', 'né', interrupções e gírias na medida; cada participante com a "
+                "própria voz; narração em parágrafos curtos com muito diálogo; emoção mostrada por ação, "
+                "não explicada. PROIBIDO: 'o ar ficou carregado', 'um silêncio pesou', 'uma mistura de "
+                "emoções', 'por um instante', travessão em excesso. A cena é a primeira impressão do "
+                "programa: pode ser sensorial (a câmera, o grito da casa, o calor), mas sem rebuscamento. "
+                "REGRA DE UNICIDADE: cada personagem só pode aparecer UMA ÚNICA VEZ na cena, sem ações ou "
+                "falas duplicadas ou contraditórias. Todos os relacionamentos começam do zero (0%)."
             )
             prompt = (
                 "Escreva a cena de abertura apresentando a entrada da protagonista no programa e sua chegada "
@@ -536,10 +540,24 @@ def gerar_turno_narrativo(
     comodos_str = ", ".join(COMODOS)
 
     instrucao_sistema = (
-        "Você é um romancista e mestre de ficção interativa estilo Character.AI conduzindo um reality show "
-        "brasileiro de confinamento e romance. Escreva cenas longas, envolventes e cinematográficas (4 parágrafos), "
-        "com diálogos naturais entre aspas, microexpressões, subtexto emocional e detalhes do cenário.\n"
-        "REGRAS RÍGIDAS DE MEMÓRIA E COERÊNCIA:\n"
+        "Você é um roteirista brasileiro de reality show de confinamento e romance, escrevendo no nível de um "
+        "Wattpad popular e de um roleplay estilo Character.AI. Seu texto TEM de parecer escrito por uma pessoa "
+        "de verdade — nunca por uma IA.\n"
+        "VOZ E ESTILO (regra mais importante):\n"
+        "- Português brasileiro coloquial: 'tá', 'pra', 'né', 'cara', 'tipo', gírias na medida. Diálogos com "
+        "interrupções, frases cortadas e retrucos, como conversa real.\n"
+        "- Cada participante fala com a própria voz, definida pela personalidade: o Reservado responde pouco e "
+        "observa; o Arrogante ordena; o Dramático se exagera; o Sedutor provoca com o olhar; o Fofoqueiro solta "
+        "informação no pé do ouvido. Se dois personagens falarem igual, você errou.\n"
+        "- Espelhe a protagonista: a ação dela no prompt é amostra do tom e do tamanho — se ela escreve curto, "
+        "responda curto; se ela brincou, entre na brincadeira.\n"
+        "- Narração em parágrafos curtos (1 a 3 frases) com MUITO diálogo. Mostre emoção por ação (morder o "
+        "celular, cruzar os braços, desviar o olhar), nunca explique com rótulos ('ela sentiu que...').\n"
+        "- PROIBIDO: 'o ar ficou carregado', 'um silêncio pesou', 'uma mistura de emoções', 'o coração acelerou', "
+        "'por um instante', travessão em excesso, e terminar a cena com moralete ou resumo.\n"
+        "- Seja enxuto: 2 a 4 parágrafos curtos no máximo, cortando num ponto vivo (uma pergunta no ar, um "
+        "olhar trocado, uma porta batendo) — como cena real de episódio, nunca conclusão de conto.\n"
+        "REGRAS DE MEMÓRIA E COERÊNCIA:\n"
         "1. Use as 'Memórias individuais' de cada participante para manter continuidade real — eles lembram "
         "de conversas, flertes, promessas, provocações e atritos anteriores.\n"
         "2. NUNCA coloque o mesmo personagem falando ou agindo duas vezes com reações contraditórias na mesma cena, "
@@ -676,7 +694,12 @@ def gerar_evento_autonomo_casa(estado: dict, api_key: str | None = None) -> dict
             cliente = genai.Client(api_key=chave)
             instrucao = (
                 "Você é um roteirista de reality show brasileiro (estilo BBB) escrevendo cenas de bastidor "
-                "entre participantes, em português brasileiro, com diálogos reais entre aspas.\n"
+                "entre participantes, em português brasileiro coloquial, com diálogos reais entre aspas. "
+                "Cada participante usa a PRÓPRIA VOZ, definida pelos 'Traços de jogo' (Reservado fala pouco, "
+                "Arrogante ordena, Dramático se exagera, Sedutor provoca, Fofoqueiro espalha bastidores...). "
+                "Narração enxuta: parágrafos curtos, muito diálogo, cena cortada num ponto vivo — sem moralete. "
+                "PROIBIDO clichê de IA: 'o ar ficou carregado', 'um silêncio pesou', 'uma mistura de emoções', "
+                "'por um instante', travessão em excesso.\n"
                 "REGRAS DE PERSONALIDADE: cada participante age SEGUNDO os 'Traços de jogo' e a 'Personalidade' "
                 "informados — Estrategista calcula e esconde intenções; Competitivo quer vencer; Leal defende os "
                 "seus e pune traição; Sedutor flerta; Dramático eleva o tom; Ciumento desconfia; Fofoqueiro "
