@@ -8,10 +8,24 @@ from google.genai import types
 from elenco import criar_participante, distribuir_locais_iniciais, gerar_elenco_fallback
 from motor_regras import COMODOS
 from decisores_casa import evento_bastidor_autonomo
+from contexto_mundo import ler_contexto
 
 logger = logging.getLogger(__name__)
 
 MODELO_PADRAO = "gemini-2.5-flash"
+
+
+def _bloco_contexto_mundo() -> str:
+    ctx = ler_contexto()
+    if not ctx:
+        return ""
+    return (
+        "\n\nCONTEXTO DO MUNDO REAL (pesquisado recentemente na internet):\n"
+        f"{ctx}\n\n"
+        "Use trends, gírias, músicas e referências de reality show deste contexto de forma NATURAL nas falas "
+        "e cenas, como repertório dos participantes. Não force, não invente notícias fora deste contexto e "
+        "não cite datas ou anos."
+    )
 
 
 def _resumo_estado_para_prompt(estado: dict) -> str:
@@ -522,7 +536,8 @@ def gerar_turno_narrativo(
         _resumo_estado_para_prompt(estado)
         + f"\nFoco / Alvo selecionado: {alvo_nome or 'Nenhum específico'}\n"
         + f"Ação da Protagonista: {acao_jogadora}\n\n"
-        + "Desenvolva a cena com diálogos ricos e retorne os impactos."
+        + _bloco_contexto_mundo()
+        + "\nDesenvolva a cena com diálogos ricos e retorne os impactos."
     )
 
     schema_resposta = types.Schema(
@@ -650,6 +665,7 @@ def gerar_evento_autonomo_casa(estado: dict, api_key: str | None = None) -> dict
                 "a protagonista observa ou circula pelo programa. Mostre dois ou três participantes agindo "
                 "conforme a personalidade de cada um, com diálogos reais.\n\n"
                 + _resumo_estado_para_prompt(estado)
+                + _bloco_contexto_mundo()
             )
             schema = types.Schema(
                 type=types.Type.OBJECT,

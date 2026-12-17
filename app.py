@@ -4,6 +4,8 @@ import random
 import re
 from flask import Flask, jsonify, render_template, request
 
+from contexto_mundo import atualizar_em_background
+
 from elenco import (
     ajustar_relacao,
     criar_participante,
@@ -300,6 +302,7 @@ def index():
 def api_estado():
     pid = _obter_player_id()
     _restaurar_sessao_se_possivel(pid)
+    atualizar_em_background(_obter_chave_api(pid))
     return jsonify(_pacote_estado(pid))
 
 
@@ -348,6 +351,7 @@ def api_pulse():
     posts = gerar_tweets_publico(estado, quantidade=qtd)
     estado["tweets_publico"] = posts
     _guardar_save_isolado(pid, estado, estado["save_id"])
+    atualizar_em_background(_obter_chave_api(pid))
     return jsonify({"ok": True, "posts": posts, "pacote": _pacote_estado(pid)})
 
 

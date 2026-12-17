@@ -2,3 +2,4 @@ __pycache__/
 *.pyc
 saves/
 tunnel/
+contexto_mundo.json
