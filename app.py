@@ -303,6 +303,27 @@ def api_estado():
     return jsonify(_pacote_estado(pid))
 
 
+@app.route("/api/restaurar-estado", methods=["POST"])
+def api_restaurar_estado():
+    pid = _obter_player_id()
+    dados = request.get_json(force=True) or {}
+    estado = dados.get("estado")
+    valido = (
+        isinstance(estado, dict)
+        and isinstance(estado.get("personagem"), dict)
+        and isinstance(estado.get("elenco"), list)
+        and isinstance(estado.get("temporada"), dict)
+    )
+    if not valido:
+        return jsonify({"ok": False, "erro": "Estado inválido"}), 400
+    SESSOES_JOGADORES[pid] = estado
+    _garantir_reputacao_elenco(estado)
+    _sincronizar_presenca_cena(estado)
+    _guardar_save_isolado(pid, estado, estado.get("save_id") or "restaurado")
+    _marcar_sessao_ativa(pid, estado["save_id"])
+    return jsonify({"ok": True, "pacote": _pacote_estado(pid)})
+
+
 @app.route("/api/configurar-api", methods=["POST"])
 def api_configurar_api():
     pid = _obter_player_id()

@@ -1105,6 +1105,22 @@
       return localStorage.getItem("reality_rpg_gemini_key") || "";
     }
 
+    // Backup do progresso no aparelho (sobrevive a reinícios do servidor)
+    function backupEstadoLocal(estado) {
+      try {
+        localStorage.setItem("reality_rpg_backup_estado", JSON.stringify(estado));
+      } catch (e) {}
+    }
+
+    function lerBackupEstadoLocal() {
+      try {
+        const bruto = localStorage.getItem("reality_rpg_backup_estado");
+        return bruto ? JSON.parse(bruto) : null;
+      } catch (e) {
+        return null;
+      }
+    }
+
     async function apiFetch(url, options = {}) {
       const headers = Object.assign(
         {
@@ -1611,6 +1627,10 @@
     function renderPacote(pacote) {
       meta = pacote;
       atualizarStatusApi(pacote.tem_chave_api);
+      if (pacote.iniciado && pacote.estado) {
+        backupEstadoLocal(pacote.estado);
+        localStorage.removeItem("reality_rpg_pausado");
+      }
 
       if (!pacote.iniciado) {
         mostrarApenasTela("inicio");
@@ -2121,6 +2141,7 @@
       const r = await apiFetch("/api/voltar-inicio", { method: "POST" });
       const d = await r.json();
       if (d.ok) {
+        localStorage.setItem("reality_rpg_pausado", "1");
         aumentosPendentes = {};
         alvoSelecionado = "";
         participanteDetalheId = null;
@@ -2140,8 +2161,26 @@
       }
       try {
         const r = await apiFetch("/api/estado");
-        const d = await r.json();
+        let d = await r.json();
+        let restaurado = false;
+        if (!d.iniciado && !localStorage.getItem("reality_rpg_pausado")) {
+          const backup = lerBackupEstadoLocal();
+          if (backup) {
+            try {
+              const r2 = await apiFetch("/api/restaurar-estado", {
+                method: "POST",
+                body: JSON.stringify({ estado: backup }),
+              });
+              const d2 = await r2.json();
+              if (d2.ok) {
+                d = d2.pacote;
+                restaurado = true;
+              }
+            } catch (e) {}
+          }
+        }
         renderPacote(d);
+        if (restaurado) mostrarAviso("Progresso restaurado do seu aparelho!");
       } catch (err) {
         mostrarAviso("Não foi possível conectar ao servidor. Verifique se o jogo está aberto.");
       }
